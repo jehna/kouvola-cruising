@@ -17,6 +17,9 @@
     <meta property="og:image:alt" content="Turkoosi pikku-Corolla Kouvolan aseman edessä kesäyönä" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
+      @font-face { font-family: "Kaushan Script"; src: url("/fonts/KaushanScript.ttf"); font-display: swap; }
+      @font-face { font-family: "Archivo Black"; src: url("/fonts/ArchivoBlack.ttf"); font-display: swap; }
+      @font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans.ttf"); font-display: swap; }
       :root { --ink: #0c0a16; --amber: #ffb52e; --teal: #19d3df; --ahead: #63e68b; --behind: #ff7d68; }
       [hidden] { display: none !important; }
       html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); }
@@ -25,16 +28,17 @@
       #hud button { pointer-events: auto; font: 400 20px "Archivo Black", sans-serif; color: var(--ink); background: var(--amber); border: 0; padding: 14px 26px; cursor: pointer; }
       #hud button:hover, #hud button:focus-visible { background: #fff; outline: none; }
       #hud h1 { font: 400 min(9vh, 12vw, 70px)/1.1 "Kaushan Script", cursive; margin: 0; white-space: nowrap; }
-      #menu, #story { position: absolute; inset: 0 auto 0 0; width: min(680px, 100vw); box-sizing: border-box; padding: 5vh 120px 4vh 5vw; flex-direction: column; gap: 2.6vh; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, #0c0a16eb 45%, #0c0a16b8 75%, #0c0a1600); }
-      #menu, #story[open] { display: flex; }
-      :is(#menu, #story) > :first-child { margin-top: auto; }
-      :is(#menu, #story) > :last-child { margin-bottom: auto; }
+      #menu, #story, #mobile-warning { position: absolute; inset: 0 auto 0 0; width: min(680px, 100vw); box-sizing: border-box; padding: 5vh 120px 4vh 5vw; flex-direction: column; gap: 2.6vh; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, #0c0a16eb 45%, #0c0a16b8 75%, #0c0a1600); }
+      #menu, #story[open], #mobile-warning { display: flex; }
+      :is(#menu, #story, #mobile-warning) > :first-child { margin-top: auto; }
+      :is(#menu, #story, #mobile-warning) > :last-child { margin-bottom: auto; }
       #story { height: 100%; max-width: none; max-height: none; border: 0; color: inherit; }
       #story::backdrop { background: none; }
       #hud:has(#story[open]) > section { visibility: hidden; }
       #story h2 { font: 400 min(8vh, 11vw, 58px)/1.1 "Kaushan Script", cursive; margin-bottom: 0; }
-      #story p { margin: 0; font-size: 18px; line-height: 1.55; }
-      #story button { align-self: start; }
+      #story p, #mobile-warning p { margin: 0; font-size: 18px; line-height: 1.55; }
+      #story button, #mobile-warning > button { align-self: start; }
+      #mobile-warning > img { width: 100%; height: auto; }
       #hud a { color: inherit; text-underline-offset: 3px; }
       #hud .about { display: flex; align-items: center; gap: 24px; font-size: 16px; }
       #hud button.quiet { padding: 6px 0; font: inherit; color: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 3px; background: none; }
@@ -63,7 +67,7 @@
       #menu small, #results small { display: block; font-size: 13px; opacity: 0.85; }
       #results small { margin-top: 16px; }
       #menu #credits { margin-top: 4px; font-size: 12px; opacity: 0.6; }
-      @media (max-width: 640px) { #menu, #story { padding: 24px 16px; background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
+      @media (max-width: 640px) { #menu, #story, #mobile-warning { padding: 24px 16px; background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
       #timing { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); }
       #standing { display: grid; grid-template-columns: 9em auto 9em; align-items: baseline; gap: 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
       #lap, #best { opacity: 0.72; }
@@ -94,7 +98,17 @@
   </head>
   <body>
     <div id="hud">
-      <section id="menu">
+      <section id="mobile-warning" hidden>
+        <img src="/share.jpg" width="1200" height="630" alt="Kouvola Cruising: turkoosi pikku-Corolla Kouvolan aseman edessä kesäyönä" />
+        <p>Peli toimii paremmin tietokoneella. Ajaminen vaatii näppäimistön, ja peli voi olla vähän liikaa mobiililaitteelle.</p>
+        <p>Voit silti kokeilla omalla vastuulla.</p>
+        <button type="button" id="try-anyway">Kokeile silti</button>
+        <div class="about">
+          <button type="button" class="quiet" data-story>Miksi Kouvola?</button>
+          <a href="https://github.com/jehna/kouvola-cruising" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </section>
+      <section id="menu" hidden>
         <h1>Kouvola Cruising</h1>
         <nav id="tracks" aria-label="Rata"></nav>
         <div id="go">
