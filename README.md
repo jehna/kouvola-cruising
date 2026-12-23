@@ -1,27 +1,91 @@
-# Assan rinksa
+![Kouvola Cruising start menu: a teal 90s Corolla parked at Kouvola station on a summer night](docs/menu.jpg)
 
-Selaimessa pyörivä ajopeli 90-luvun amisautosta Kouvolassa. Kolme rataa: Assa, Rantatie ja Tykkimäki.
+# Kouvola Cruising
+> Late 90s small-town cruising in your browser
 
-**Pelaa: https://kouvolacruising.jesse.games/**
+Drive a tuned teal Corolla around real places in Kouvola, Finland. The roads,
+terrain and buildings are modelled after maps and photos of the real ones, and
+the whole game runs in the browser with nothing to install.
 
-## Kehitys
+## Getting started
 
-```sh
+Open https://kouvolacruising.jesse.games/, pick a track and press Enter.
+
+| Key | Action |
+| --- | --- |
+| WASD or arrows | Drive |
+| Space | Handbrake |
+| R | Restart |
+| T | Back to the road |
+| M | Mute all sound |
+| N | Music on or off |
+| Esc | Menu |
+
+## Developing
+
+You need [Node.js](https://nodejs.org/) 24 or newer.
+
+```shell
+git clone https://github.com/jehna/kouvola-cruising.git
+cd kouvola-cruising/
 npm install
 npm run dev
 ```
 
-Jokainen push `main`-haaraan julkaisee pelin GitHub Pagesiin.
+This installs the dependencies and starts a development server that reloads the
+game when you change the code. The game is written in TypeScript on top of
+[three.js](https://threejs.org/).
 
-## Lisenssi
+### Building
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): peliä ja koodia saa käyttää, muokata ja jakaa epäkaupallisesti. Kaupallinen käyttö ei ole sallittua.
+```shell
+npm run build
+```
 
-Lisenssi ei koske kolmansien osapuolten aineistoja, joilla on omat ehtonsa:
+This checks the types and builds the finished game into `dist/`.
 
-- Kartta-aineisto © OpenStreetMapin tekijät (ODbL)
-- Metsävaratieto © Suomen metsäkeskus (CC BY 4.0)
-- Tykkimäen maasto jäljennetty ilmakuvasta © Esri, Maxar
-- Pintamateriaalit: Poly Haven (CC0)
-- Fontit: Archivo Black, Fira Sans, Kaushan Script, Lilita One ja Michroma (SIL OFL)
-- Musiikki tehty Sunolla
+### Deploying / Publishing
+
+```shell
+git push github main
+```
+
+Every push to `main` builds the game and publishes it to GitHub Pages. See
+[the workflow](.github/workflows/pages.yml).
+
+## Features
+
+* Three tracks:
+  * **Assa**: three laps around Kouvola railway station on a summer night
+  * **Rantatie**: a riverside road along the Kymijoki under a full moon
+  * **Tykkimäki**: from the amusement park gate to two laps of the raceway
+* Medals, split times and personal bests, saved in your browser
+* Wet asphalt with live reflections, passing trains and roadside life
+* Engine, tyre and road sounds synthesised on the fly
+* Separate volume controls for music and effects
+
+## Contributing
+
+If you'd like to contribute, please fork the repository and use a feature
+branch. Pull requests are warmly welcome.
+
+## Links
+
+- Play the game: https://kouvolacruising.jesse.games/
+- Repository: https://github.com/jehna/kouvola-cruising/
+- Issue tracker: https://github.com/jehna/kouvola-cruising/issues
+
+## Licensing
+
+The code in this project is licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, change and share
+it for noncommercial purposes. Commercial use is not allowed.
+
+Third-party material keeps its own terms:
+
+- Map data © OpenStreetMap contributors (ODbL)
+- Forest data © Finnish Forest Centre (CC BY 4.0)
+- Tykkimäki terrain traced from aerial imagery © Esri, Maxar
+- Surface textures from [Poly Haven](https://polyhaven.com/) (CC0)
+- Fonts: Archivo Black, Fira Sans, Kaushan Script, Lilita One and Michroma (SIL OFL)
+- Music made with Suno
