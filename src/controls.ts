@@ -1,4 +1,5 @@
 import type { Controls } from './car/driving'
+import { isReadingStory } from './menu/story'
 
 const drivingKeys = {
   forward: ['KeyW', 'ArrowUp'], backward: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], handbrake: ['Space'],
@@ -13,7 +14,7 @@ export function createKeyboard(onKey: (code: string) => void) {
   const held = new Set<string>()
   const allDrivingKeys: readonly string[] = Object.values(drivingKeys).flat()
   window.addEventListener('keydown', (event) => {
-    if (isOperatingMenu(event)) return
+    if (isReadingStory() || isOperatingMenu(event)) return
     if (allDrivingKeys.includes(event.code)) event.preventDefault()
     if (!event.repeat) onKey(event.code)
     held.add(event.code)

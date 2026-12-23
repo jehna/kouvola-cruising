@@ -25,9 +25,21 @@
       #hud button { pointer-events: auto; font: 400 20px "Archivo Black", sans-serif; color: var(--ink); background: var(--amber); border: 0; padding: 14px 26px; cursor: pointer; }
       #hud button:hover, #hud button:focus-visible { background: #fff; outline: none; }
       #hud h1 { font: 400 min(9vh, 12vw, 70px)/1.1 "Kaushan Script", cursive; margin: 0; white-space: nowrap; }
-      #menu { position: absolute; inset: 0 auto 0 0; width: min(680px, 100vw); box-sizing: border-box; padding: 5vh 120px 4vh 5vw; display: flex; flex-direction: column; justify-content: center; gap: 2.6vh; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, #0c0a16eb 45%, #0c0a16b8 75%, #0c0a1600); }
-      #menu > :first-child { margin-top: auto; }
-      #menu > :last-child { margin-bottom: auto; }
+      #menu, #story { position: absolute; inset: 0 auto 0 0; width: min(680px, 100vw); box-sizing: border-box; padding: 5vh 120px 4vh 5vw; flex-direction: column; gap: 2.6vh; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, #0c0a16eb 45%, #0c0a16b8 75%, #0c0a1600); }
+      #menu, #story[open] { display: flex; }
+      :is(#menu, #story) > :first-child { margin-top: auto; }
+      :is(#menu, #story) > :last-child { margin-bottom: auto; }
+      #story { height: 100%; max-width: none; max-height: none; border: 0; color: inherit; }
+      #story::backdrop { background: none; }
+      #hud:has(#story[open]) > section { visibility: hidden; }
+      #story h2 { font: 400 min(8vh, 11vw, 58px)/1.1 "Kaushan Script", cursive; margin-bottom: 0; }
+      #story p { margin: 0; font-size: 18px; line-height: 1.55; }
+      #story button { align-self: start; }
+      #hud a { color: inherit; text-underline-offset: 3px; }
+      #hud .about { display: flex; align-items: center; gap: 24px; font-size: 16px; }
+      #hud button.quiet { padding: 6px 0; font: inherit; color: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 3px; background: none; }
+      #hud .about :is(a, button):hover, #story p a:hover { color: var(--amber); }
+      #hud :is(.about a, button.quiet, #story p a):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
       #tracks { display: grid; gap: 8px; }
       #tracks a { display: grid; grid-template: "picture title" 1fr "picture place" 1fr / 128px 1fr; column-gap: 18px; color: #fff; text-decoration: none; background: #ffffff12; outline: 2px solid transparent; transition: background 0.15s; }
       #tracks a:hover { background: #ffffff2b; }
@@ -51,7 +63,7 @@
       #menu small, #results small { display: block; font-size: 13px; opacity: 0.85; }
       #results small { margin-top: 16px; }
       #menu #credits { margin-top: 4px; font-size: 12px; opacity: 0.6; }
-      @media (max-width: 640px) { #menu { padding: 24px 16px; background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
+      @media (max-width: 640px) { #menu, #story { padding: 24px 16px; background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
       #timing { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); }
       #standing { display: grid; grid-template-columns: 9em auto 9em; align-items: baseline; gap: 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
       #lap, #best { opacity: 0.72; }
@@ -90,6 +102,10 @@
           <div id="to-beat"></div>
         </div>
         <div id="sounds" role="group" aria-label="Äänet"></div>
+        <div class="about">
+          <button type="button" class="quiet" data-story>Miksi Kouvola?</button>
+          <a href="https://github.com/jehna/kouvola-cruising" target="_blank" rel="noopener">GitHub</a>
+        </div>
         <div>
           <small>Enter aloittaa · WASD tai nuolet · Välilyönti on käsijarru · R uusi lähtö · T takaisin tielle · M äänet · N musiikki · Esc valikko</small>
           <small id="credits"></small>
@@ -115,6 +131,14 @@
         <button data-start>Uusi yritys</button>
         <small>Enter aloittaa · Esc valikko</small>
       </section>
+      <dialog id="story" aria-labelledby="story-title" closedby="any">
+        <h2 id="story-title">Oodi Kouvolalle</h2>
+        <p>Betonhelvetti. One shade of grey. Kouvostoliitto. Kouvolasta on helppo vitsailla, jos sen on nähnyt vain junan ikkunasta.</p>
+        <p>Mutta istu autoon kesäyönä ja aja ympäri kaunista Kouvolaa ilman määränpäätä. Silloin sen näkee: Kouvola on kaunis kaupunki.</p>
+        <p>Tämä peli on tehty, jotta sinäkin voit kokea Kouvolan sellaisena kuin se tekijän muistoihin on piirtynyt.</p>
+        <p>Tuleeko mieleen paikka, joka pitäisi ehdottomasti olla mukana? <a href="https://github.com/jehna/kouvola-cruising/issues/new" target="_blank" rel="noopener">Avaa GitHubiin issue</a> tai <a href="https://x.com/luotojesse" target="_blank" rel="noopener">laita viestiä X:ssä @luotojesse</a>.</p>
+        <form method="dialog"><button>Takaisin</button></form>
+      </dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
