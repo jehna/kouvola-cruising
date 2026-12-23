@@ -1,0 +1,30 @@
+import { PerspectiveCamera, Vector3 } from 'three'
+import { showFineDetail } from '../atmosphere/fineDetail'
+import type { CarState } from './driving'
+
+const blend = (rate: number, dt: number) => 1 - Math.exp(-rate * dt)
+
+export function createChaseCamera(viewDistance = 900) {
+  const camera = new PerspectiveCamera(50, 1, 0.1, viewDistance)
+  showFineDetail(camera)
+  const position = new Vector3()
+  const focus = new Vector3()
+  let heading: number | null = null
+
+  const follow = (car: CarState, carPosition: Vector3, dt: number) => {
+    heading ??= car.heading
+    const travel = car.heading + Math.atan2(car.sidewaysSpeed, Math.max(6, car.forwardSpeed)) * 0.6
+    const lag = Math.atan2(Math.sin(travel - heading), Math.cos(travel - heading))
+    heading += lag * blend(4.2, dt)
+    const speed = Math.abs(car.forwardSpeed)
+    const distance = 5 + speed * 0.045
+    position.set(carPosition.x - Math.cos(heading) * distance, carPosition.y + 1.62 + speed * 0.012, carPosition.z + Math.sin(heading) * distance)
+    focus.set(carPosition.x + Math.cos(heading) * 4, carPosition.y + 1.12, carPosition.z - Math.sin(heading) * 4)
+    camera.position.copy(position)
+    camera.lookAt(focus)
+    camera.fov += (50 + speed * 0.75 - camera.fov) * blend(3, dt)
+    camera.updateProjectionMatrix()
+  }
+  const snap = () => { heading = null }
+  return { camera, follow, snap }
+}
