@@ -2,7 +2,7 @@
 
 Selaimessa pyörivä ajopeli 90-luvun amisautosta Kouvolassa. Kolme rataa: Assa, Rantatie ja Tykkimäki.
 
-**Pelaa: https://jehna.github.io/kouvola-cruising/**
+**Pelaa: https://kouvolacruising.jesse.games/**
 
 ## Kehitys
 
