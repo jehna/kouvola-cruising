@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { isLightScene } from '../atmosphere/sceneDetail'
 
 type Outline = { front: number; rear: number; halfWidth: number; squareness: number }
 type Point = readonly [number, number, number]
@@ -8,10 +9,15 @@ export const wheelRadius = 0.3
 const archRadius = 0.345
 
 export type Detail = 'hero' | 'parked'
-const meshDetail = {
-  hero: { ringPoints: 560, sides: 48, deck: 22, pillars: 30, roof: 24, archSnap: 0.032 },
-  parked: { ringPoints: 190, sides: 18, deck: 7, pillars: 9, roof: 8, archSnap: 0.075 },
-} as const
+const fullMesh = {
+  hero: { wheelSides: 48, ringPoints: 560, sides: 48, deck: 22, pillars: 30, roof: 24, archSnap: 0.032 },
+  parked: { wheelSides: 18, ringPoints: 190, sides: 18, deck: 7, pillars: 9, roof: 8, archSnap: 0.075 },
+}
+const lightMesh: typeof fullMesh = {
+  hero: { wheelSides: 30, ringPoints: 280, sides: 26, deck: 11, pillars: 15, roof: 12, archSnap: 0.055 },
+  parked: { wheelSides: 12, ringPoints: 100, sides: 12, deck: 4, pillars: 4, roof: 4, archSnap: 0.1 },
+}
+export const meshDetail = isLightScene ? lightMesh : fullMesh
 type MeshDetail = (typeof meshDetail)[Detail]
 
 const smoothstep = (from: number, to: number, x: number) => {

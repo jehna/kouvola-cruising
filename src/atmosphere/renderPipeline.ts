@@ -5,6 +5,7 @@ import {
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { lightDirection } from './keyLight'
+import { pixelRatioAt, type RenderLevel } from './renderLevels'
 import type { Atmosphere } from './summerNight'
 
 const fullScreenVertex = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
@@ -79,13 +80,14 @@ const sunShaftsGlsl = /* glsl */ `
 const combineGlsl = /* glsl */ `
   ${sharedGlsl}
   uniform sampler2D uShafts;
+  uniform bool uHasShade;
   uniform float uHazeDensity, uHazeFalloff;
   uniform mat4 uCameraWorld;
   uniform vec3 uSunDirection, uHazeColour, uHazeTowardLight;
   void main() {
-    float shade = 0.0;
+    float shade = uHasShade ? 0.0 : 16.0;
     vec2 texel = 2.0 / uResolution;
-    for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) shade += texture2D(uShade, vUv + (vec2(float(x), float(y)) - 0.5) * texel).r;
+    if (uHasShade) for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) shade += texture2D(uShade, vUv + (vec2(float(x), float(y)) - 0.5) * texel).r;
     vec3 lit = min(texture2D(uScene, vUv).rgb, vec3(40.0)) * mix(0.28, 1.0, shade / 16.0);
 
     float depth = min(-perspectiveDepthToViewZ(texture2D(uDepth, vUv).x, uNear, uFar), 420.0);
@@ -158,7 +160,7 @@ export type Focus = { distance: number; aperture: number }
 
 export function createRenderPipeline(renderer: WebGLRenderer, { haze, exposure, bloom: glow }: Atmosphere) {
   const uniforms = {
-    uScene: { value: null as WebGLRenderTarget['texture'] | null }, uDepth: { value: null as DepthTexture | null }, uShade: { value: null as WebGLRenderTarget['texture'] | null },
+    uScene: { value: null as WebGLRenderTarget['texture'] | null }, uDepth: { value: null as DepthTexture | null }, uShade: { value: null as WebGLRenderTarget['texture'] | null }, uHasShade: { value: true },
     uResolution: { value: new Vector2(1, 1) }, uLens: { value: new Vector2(1, 1) },
     uNear: { value: 0.1 }, uFar: { value: 900 }, uExposure: { value: exposure }, uTime: { value: 0 },
     uShafts: { value: null as WebGLRenderTarget['texture'] | null }, uSunOnScreen: { value: new Vector2() }, uSunVisibility: { value: 0 }, uSunDirection: { value: lightDirection },
@@ -170,11 +172,11 @@ export function createRenderPipeline(renderer: WebGLRenderer, { haze, exposure, 
   const depth = new DepthTexture(1, 1, UnsignedIntType)
   depth.minFilter = depth.magFilter = NearestFilter
   const sceneTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture: depth })
-  const shadeTarget = new WebGLRenderTarget(1, 1)
-  const combinedTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+  const shadeTarget = new WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const combinedTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })
   const bloom = new UnrealBloomPass(new Vector2(1, 1), glow.strength, 0.75, glow.threshold)
-  const shaftsTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType })
-  const focusedTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+  const shaftsTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })
+  const focusedTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })
   const sunShafts = screenPass(sunShaftsGlsl)
   const depthOfField = screenPass(depthOfFieldGlsl)
   const contactShadows = screenPass(contactShadowGlsl)
@@ -183,8 +185,13 @@ export function createRenderPipeline(renderer: WebGLRenderer, { haze, exposure, 
   uniforms.uDepth.value = depth
   renderer.setClearColor(new Color('#000'))
 
-  const resize = (width: number, height: number) => {
-    const scale = Math.min(window.devicePixelRatio, 1.5)
+  let level: RenderLevel
+  const resize = (width: number, height: number, nextLevel: RenderLevel) => {
+    level = nextLevel
+    sceneTarget.samples = level.samples
+    uniforms.uHasShade.value = level.hasContactShadows
+    for (const target of [sceneTarget, shadeTarget, shaftsTarget, focusedTarget]) target.dispose()
+    const scale = pixelRatioAt(level, width, height)
     const [w, h] = [Math.round(width * scale), Math.round(height * scale)]
     sceneTarget.setSize(w, h)
     combinedTarget.setSize(w, h)
@@ -219,15 +226,16 @@ export function createRenderPipeline(renderer: WebGLRenderer, { haze, exposure, 
     renderer.clear()
     renderer.render(scene, camera)
     uniforms.uScene.value = sceneTarget.texture
-    draw(contactShadows, shadeTarget)
-    uniforms.uShade.value = shadeTarget.texture
-    draw(sunShafts, shaftsTarget)
-    uniforms.uShafts.value = shaftsTarget.texture
+    if (level.hasContactShadows) draw(contactShadows, shadeTarget)
+    uniforms.uShade.value = level.hasContactShadows ? shadeTarget.texture : null
+    if (level.hasSunShafts) draw(sunShafts, shaftsTarget)
+    uniforms.uShafts.value = level.hasSunShafts ? shaftsTarget.texture : null
     draw(combine, combinedTarget)
     uniforms.uScene.value = combinedTarget.texture
-    draw(depthOfField, focusedTarget)
-    bloom.render(renderer, focusedTarget, focusedTarget, 0, false)
-    uniforms.uScene.value = focusedTarget.texture
+    if (level.hasDepthOfField) draw(depthOfField, focusedTarget)
+    const developed = level.hasDepthOfField ? focusedTarget : combinedTarget
+    bloom.render(renderer, developed, developed, 0, false)
+    uniforms.uScene.value = developed.texture
     draw(filmFinish, null)
   }
   return { resize, render }

@@ -2,6 +2,7 @@ import {
   asemakatu, columbiaFootprint, figureEight, hallituskatu, kerbIslands, kouvolankatu, lampPosts, lowerParkingRow, manholes, mapBounds, parkingLane,
   stationParking, startLine, stationStreet, upperParkingRow, valtakuja, westStreet, type MapPoint,
 } from './map'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { seededRandom } from '../seededRandom'
 
 type Pen = CanvasRenderingContext2D
@@ -244,7 +245,7 @@ function paintManholes(pen: Pen) {
 }
 
 export function paintGround() {
-  const { canvas, pen } = mapCanvas(21)
+  const { canvas, pen } = mapCanvas(21 * sceneDetail.groundPaint)
   paintSurfaces(pen)
   paintAsphaltWear(pen)
   paintMarkings(pen)

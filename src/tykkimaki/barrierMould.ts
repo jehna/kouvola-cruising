@@ -9,7 +9,7 @@ function mouldProfile(height: number, foot: number) {
   const profile = new Shape()
   const half = [[foot / 2, 0], [foot / 2, height * 0.2], [foot * 0.34, height * 0.42], [foot * 0.27, height * 0.55], [foot * 0.3, height * 0.6], [foot * 0.3, height * 0.7], [foot * 0.24, height * 0.75], [foot * 0.2, height * 0.96], [foot * 0.14, height]]
   half.forEach(([x, y]) => profile.lineTo(x, y))
-  half.toReversed().forEach(([x, y]) => profile.lineTo(-x, y))
+  ;[...half].reverse().forEach(([x, y]) => profile.lineTo(-x, y))
   return profile
 }
 

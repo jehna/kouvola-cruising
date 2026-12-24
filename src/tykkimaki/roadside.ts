@@ -1,4 +1,5 @@
 import { CylinderGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, type BufferGeometry, type Material } from 'three'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import type { Obstacle } from '../car/driving'
 import { createObstacleIndex } from '../car/obstacleIndex'
 import { paleMetal, slateMetal } from '../kouvola/buildingParts'
@@ -127,7 +128,7 @@ export function createUndergrowth(land: Land, route: MapPoint[]) {
   const [blades, tallBlades, bush, blossom] = [bladeTuft(11, 0.5, 5), bladeTuft(8, 0.35, 9), bladeTuft(26, 0.8, 7), new SphereGeometry(0.03, 5, 4)]
 
   const scatter = (from: number, count: number, shape: BufferGeometry, material: Material, kinds: string[], reach: number, size: () => [number, number], lift = 0) => () => {
-    const matrices = Array.from({ length: count }, () => {
+    const matrices = Array.from({ length: count * sceneDetail.growth }, () => {
       const { at, heading } = marks[Math.min(marks.length - 1, Math.floor((from + random() * growthChunk) / 2))]
       const left = (random() < 0.5 ? -1 : 1) * (3.5 + random() ** 1.4 * reach)
       const spot: MapPoint = [at[0] - Math.sin(heading) * left + random(), at[1] + Math.cos(heading) * left + random()]

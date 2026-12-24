@@ -1,23 +1,52 @@
 import { PCFShadowMap, WebGLRenderer } from 'three'
 import { placeKeyLight } from './atmosphere/keyLight'
+import { forgetGeometryAfterUpload, uploadPaintingsWith } from './atmosphere/painting'
+import { rememberHeavyScene } from './atmosphere/sceneDetail'
 import type { SoundSettings } from './audio/soundSettings'
 import { playCourse } from './game'
 import type { GameController } from './gameController'
 import { loadSignFonts } from './kouvola/signage'
+import { showFailure } from './menu/failure'
 import type { TrackEntry } from './tracks'
 
 function createRenderer() {
-  const renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = PCFShadowMap
-  renderer.autoClear = false
-  document.body.prepend(renderer.domElement)
-  return renderer
+  try {
+    const renderer = new WebGLRenderer({ antialias: false, depth: false, powerPreference: 'high-performance' })
+    const canDrawLight = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+    if (!canDrawLight) return null
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = PCFShadowMap
+    renderer.autoClear = false
+    return renderer
+  } catch (error) {
+    console.error(error)
+    return null
+  }
+}
+
+const settlingMilliseconds = 60_000
+
+function reportLostContext(renderer: WebGLRenderer) {
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    if (performance.now() < settlingMilliseconds) rememberHeavyScene()
+    renderer.setAnimationLoop(null)
+    showFailure('contextLost')
+  })
 }
 
 export async function startGame(track: TrackEntry, soundSettings: SoundSettings, controller: GameController) {
+  const renderer = createRenderer()
+  if (!renderer) {
+    showFailure('graphics')
+    return false
+  }
+  reportLostContext(renderer)
   const [{ course, createWorld }] = await Promise.all([track.load(), loadSignFonts()])
   placeKeyLight(course.atmosphere.light)
-  const renderer = createRenderer()
-  playCourse(renderer, course, createWorld(renderer), soundSettings, controller)
+  uploadPaintingsWith(renderer)
+  const world = createWorld(renderer)
+  forgetGeometryAfterUpload(world.scene)
+  document.body.prepend(renderer.domElement)
+  playCourse(renderer, course, world, soundSettings, controller)
+  return true
 }

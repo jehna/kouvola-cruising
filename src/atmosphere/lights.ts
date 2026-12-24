@@ -1,13 +1,24 @@
-import { DirectionalLight, PointLight, SpotLight, Vector3, type Scene } from 'three'
+import { DepthTexture, DirectionalLight, LessEqualCompare, LinearFilter, PointLight, RedFormat, SpotLight, UnsignedIntType, Vector3, WebGLRenderTarget, type Scene } from 'three'
 import type { Corolla } from '../car/corolla'
 import type { Atmosphere } from './summerNight'
 import { lightDirection } from './keyLight'
+import { sceneDetail } from './sceneDetail'
+
+function createShadowMap(size: number) {
+  const depthTexture = new DepthTexture(size, size, UnsignedIntType)
+  depthTexture.compareFunction = LessEqualCompare
+  depthTexture.minFilter = depthTexture.magFilter = LinearFilter
+  return new WebGLRenderTarget(size, size, { format: RedFormat, depthTexture })
+}
 
 function createKeyLight({ colour, intensity }: Atmosphere['light']) {
   const sun = new DirectionalLight(colour, intensity)
   sun.castShadow = true
-  sun.shadow.mapSize.set(4096, 4096)
+  sun.shadow.mapSize.setScalar(sceneDetail.shadowMapSize)
+  sun.shadow.map = createShadowMap(sceneDetail.shadowMapSize)
+  sun.shadow.needsUpdate = true
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 420 })
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.06
   sun.shadow.bias = -0.0004
   sun.shadow.radius = 2.5

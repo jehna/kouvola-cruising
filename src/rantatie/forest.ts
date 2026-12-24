@@ -1,8 +1,10 @@
 import {
-  Color, DoubleSide, Group, HalfFloatType, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PlaneGeometry, Quaternion,
+  Color, DoubleSide, Group, HalfFloatType, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, NoBlending, OrthographicCamera, PlaneGeometry, Quaternion,
   Scene, ShaderMaterial, UnsignedByteType, Vector3, WebGLRenderTarget, type BufferGeometry, type Texture, type WebGLRenderer,
 } from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { markAsFineDetail } from '../atmosphere/fineDetail'
+import { groupedBy } from '../kouvola/districts'
 import { toWorld, type MapPoint } from '../kouvola/map'
 import { growVariant } from '../kouvola/trees'
 import { seededRandom } from '../seededRandom'
@@ -19,11 +21,24 @@ type Placed = { spot: TreeSpot; matrix: Matrix4 }
 const captureGlsl = {
   vertex: /* glsl */ `varying vec2 vUv; varying vec3 vNormalInView; void main() { vUv = uv; vNormalInView = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   colour: /* glsl */ `uniform sampler2D uMap; uniform vec3 uTint; varying vec2 vUv; void main() { vec4 texel = texture2D(uMap, vUv); if (texel.a < 0.4) discard; gl_FragColor = vec4(texel.rgb * uTint, 1.0); }`,
+  screen: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  copy: /* glsl */ `uniform sampler2D uMap; varying vec2 vUv; void main() { gl_FragColor = texture2D(uMap, vUv); }`,
   normal: /* glsl */ `uniform sampler2D uMap; varying vec2 vUv; varying vec3 vNormalInView; void main() { if (texture2D(uMap, vUv).a < 0.4) discard; gl_FragColor = vec4(normalize(vNormalInView) * 0.5 + 0.5, 1.0); }`,
 }
 
+function develop(renderer: WebGLRenderer, negative: WebGLRenderTarget) {
+  const { width, height, texture: { type } } = negative
+  const print = new WebGLRenderTarget(width, height, { type, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
+  const copy = new FullScreenQuad(new ShaderMaterial({ vertexShader: captureGlsl.screen, fragmentShader: captureGlsl.copy, uniforms: { uMap: { value: negative.texture } }, depthTest: false, depthWrite: false, blending: NoBlending }))
+  renderer.setRenderTarget(print)
+  copy.render(renderer)
+  copy.material.dispose()
+  copy.dispose()
+  negative.dispose()
+  return print.texture
+}
+
 function photographTree(renderer: WebGLRenderer, { branches, leaves, bark, foliage, height }: Model) {
-  leaves.computeBoundingBox()
   const { min, max } = leaves.boundingBox!
   const halfWidth = Math.max(-min.x, max.x, -min.z, max.z) * 1.02
   const camera = new OrthographicCamera(-halfWidth, halfWidth, height * 1.01, 0, 0.1, halfWidth * 6)
@@ -33,15 +48,16 @@ function photographTree(renderer: WebGLRenderer, { branches, leaves, bark, folia
     const part = (geometry: BufferGeometry, map: Texture, tint: Color) =>
       new Mesh(geometry, new ShaderMaterial({ vertexShader: captureGlsl.vertex, fragmentShader, uniforms: { uMap: { value: map }, uTint: { value: tint } }, side: DoubleSide }))
     scene.add(part(branches, bark.map!, bark.color), part(leaves, foliage.map!, foliage.color))
-    const target = new WebGLRenderTarget(384, 768, { type, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, samples: 4 })
+    const target = new WebGLRenderTarget(384, 768, { type, samples: 4 })
     const clearedBefore = renderer.getClearColor(new Color())
     renderer.setClearColor(background, 0)
     renderer.setRenderTarget(target)
     renderer.clear()
     renderer.render(scene, camera)
+    const picture = develop(renderer, target)
     renderer.setRenderTarget(null)
     renderer.setClearColor(clearedBefore, 1)
-    return target.texture
+    return picture
   }
   return {
     colour: shoot(captureGlsl.colour, foliage.color.clone().multiplyScalar(0.35), HalfFloatType),
@@ -115,7 +131,7 @@ export function createForest(land: Woodland, renderer: WebGLRenderer, pineBark =
 
   const plantCards = () => kinds.forEach(({ model, placed }) => {
     const card = createCardMaterial(photographTree(renderer, model), viewer)
-    const byDistrict = Map.groupBy(placed, ({ spot: { at: [east, north] } }) => `${Math.floor(east / 220)},${Math.floor(north / 220)}`)
+    const byDistrict = groupedBy(placed, ({ spot: { at: [east, north] } }) => `${Math.floor(east / 220)},${Math.floor(north / 220)}`)
     byDistrict.forEach((trees) => {
       const cards = new InstancedMesh(new PlaneGeometry(1, 1), card.material, trees.length)
       trees.forEach(({ spot }, i) => cards.setMatrixAt(i, new Matrix4().makeScale(spot.height, spot.height, spot.height).setPosition(toWorld(spot.at, land.surfaceHeightAt(spot.at) - 0.15))))

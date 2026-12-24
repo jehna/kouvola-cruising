@@ -62,7 +62,9 @@ export function createWorld(renderer: WebGLRenderer): World {
     sky.paint(summerNight.sky, lightDirection)
     const skyOnly = new Scene()
     skyOnly.add(sky.dome.clone())
-    scene.environment = new PMREMGenerator(renderer).fromScene(skyOnly, 0, 0.1, 900).texture
+    const generator = new PMREMGenerator(renderer)
+    scene.environment = generator.fromScene(skyOnly, 0, 0.1, 900).texture
+    generator.dispose()
     scene.environmentIntensity = summerNight.skyLight
     scene.fog = new FogExp2(new Color(summerNight.fog.colour), summerNight.fog.density)
     ground.uniforms.uLampBrightness.value = 3.2

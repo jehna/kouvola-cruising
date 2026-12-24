@@ -1,5 +1,7 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, Vector2, Vector3, type Material } from 'three'
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector2, Vector3, type Material } from 'three'
 import { lightDirection } from '../atmosphere/keyLight'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { along, spanLength, type MapPoint, type Wall } from '../kouvola/map'
 import { puddleEdges } from '../kouvola/puddles'
 import { photograph } from '../kouvola/wallMaterial'
@@ -14,6 +16,8 @@ import {
 const meshCell = 2.5
 const tileCells = 40
 
+const planBlur = (level: number) => (level + Math.log2(sceneDetail.groundPaint)).toFixed(1)
+
 const surfaceGlsl = /* glsl */ `
   vec2 metres = vPlace.xz;
   vec2 planPlace = (vec2(vPlace.x, -vPlace.z) - uPlanOrigin) / uPlanSize;
@@ -22,7 +26,7 @@ const surfaceGlsl = /* glsl */ `
   vec3 plan = texture2D(uPlan, planPlace + ragged).rgb * isPainted;
   float onAsphalt = smoothstep(0.35, 0.65, plan.r);
   float onGravelPlan = smoothstep(0.35, 0.65, plan.g) * (1.0 - onAsphalt);
-  float nearRoad = smoothstep(0.02, 0.4, textureLod(uPlan, planPlace, 4.0).r) * isPainted * (1.0 - onAsphalt);
+  float nearRoad = smoothstep(0.02, 0.4, textureLod(uPlan, planPlace, ${planBlur(4)}).r) * isPainted * (1.0 - onAsphalt);
 
   float moss = brightness(relativeTone(uMeadow, metres / 2.6)) * 0.6 + brightness(relativeTone(uMeadow, metres.yx / 11.0)) * 0.4;
   float patches = valueNoise(metres * 0.05), clumps = valueNoise(metres * 0.6);
@@ -41,7 +45,7 @@ const surfaceGlsl = /* glsl */ `
   vec3 tar = vec3(0.086, 0.081, 0.075) * mix(1.0, brightness(stones) * brightness(relativeTone(uAsphalt, metres.yx / 1.3)), 0.9) * (0.82 + 0.36 * valueNoise(metres * 0.21));
   float crack = smoothstep(0.035, 0.0, abs(valueNoise(metres * 0.45) - 0.5)) * step(0.6, valueNoise(metres * 0.07));
   tar *= 1.0 - 0.6 * crack;
-  float dust = smoothstep(0.62, 0.35, textureLod(uPlan, planPlace, 3.0).r) * onAsphalt;
+  float dust = smoothstep(0.62, 0.35, textureLod(uPlan, planPlace, ${planBlur(3)}).r) * onAsphalt;
   tar = mix(tar, grit * 0.8, dust * 0.45 * smoothstep(0.3, 0.6, valueNoise(metres * 1.1)));
   float dampness = texture2D(uDampness, vec2(vPlace.x, -vPlace.z) / ${patternSize.toFixed(1)}).r;
   float puddle = smoothstep(${puddleEdges.from}, ${puddleEdges.to}, dampness + 0.05 * valueNoise(metres * 1.7)) * onAsphalt;
@@ -70,8 +74,7 @@ const finishGlsl = /* glsl */ `
 
 function createSurfaceMaterial(land: Land, mirror: RoadMirror, shadowsAround: { value: Vector3 }) {
   const flat = Math.hypot(lightDirection.x, lightDirection.z)
-  const plan = new CanvasTexture(paintGroundPlan(land.trees, { away: [-lightDirection.x / flat, lightDirection.z / flat], lengthPerMetre: flat / lightDirection.y }))
-  plan.anisotropy = 16
+  const plan = createPainting(paintGroundPlan(land.trees, { away: [-lightDirection.x / flat, lightDirection.z / flat], lengthPerMetre: flat / lightDirection.y }), { anisotropy: sceneDetail.anisotropy })
   return groundMaterial({
     uniforms: {
       uPlan: { value: plan }, uPlanOrigin: { value: new Vector2(paintedBounds.west, paintedBounds.south) }, uPlanSize: { value: new Vector2(paintedBounds.east - paintedBounds.west, paintedBounds.north - paintedBounds.south) },

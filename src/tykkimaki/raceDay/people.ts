@@ -1,5 +1,7 @@
-import { CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, Group, InstancedMesh, LatheGeometry, MeshStandardMaterial, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector2, Vector3, type BufferGeometry, type Texture } from 'three'
+import { CapsuleGeometry, Color, CylinderGeometry, Group, InstancedMesh, LatheGeometry, MeshStandardMaterial, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector2, Vector3, type BufferGeometry, type Texture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { createPainting } from '../../atmosphere/painting'
+import { splitIntoDistricts } from '../../kouvola/districts'
 import { toWorld } from '../../kouvola/map'
 import { swayInWind, wind } from '../../kouvola/wind'
 import { seededRandom } from '../../seededRandom'
@@ -77,9 +79,7 @@ function garmentTexture() {
   pen.fillRect(0, size * 0.92, size, size * 0.08)
   pen.fillRect(size * 0.243, 0, size * 0.014, size)
   for (const u of [0.13, 0.33]) pen.fillRect(size * u, size * 0.7, size * 0.045, size * 0.018)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  return texture
+  return createPainting(canvas, { colorSpace: SRGBColorSpace })
 }
 const garment = garmentTexture()
 
@@ -116,7 +116,7 @@ export function createPeople(land: Land, people: Person[]) {
       mesh.setColorAt(i, new Color(colourOf(person)))
     })
     mesh.castShadow = mesh.receiveShadow = true
-    group.add(mesh)
+    group.add(splitIntoDistricts(mesh))
   }
   dress(people, trousers(), ({ trousers }) => trousers, clothed)
   dress(people, eyes(), () => '#2a1c16')

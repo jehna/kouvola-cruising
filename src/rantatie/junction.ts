@@ -1,4 +1,6 @@
-import { BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three'
+import { BufferGeometry, CatmullRomCurve3, CircleGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { prism } from '../kouvola/facade'
 import { spanLength, toWorld, type MapPoint } from '../kouvola/map'
 import { mergeByMaterial } from '../kouvola/mergeByMaterial'
@@ -10,7 +12,7 @@ import { boardOnPosts, createPost, crossingFace, dividerFace, mounted, opposite,
 
 type Pen = CanvasRenderingContext2D
 
-const pixelsPerMetre = 22
+const pixelsPerMetre = 22 * sceneDetail.groundPaint
 const lineWidth = 0.13
 const overlayLift = 0.08
 const meshCell = 1.25
@@ -91,8 +93,7 @@ function paintPlan(plan: JunctionPlan, through: MapPoint[]) {
 
 function createSurface(land: Land, through: MapPoint[]) {
   const { canvas, bounds } = paintPlan(land.junction, through)
-  const texture = new CanvasTexture(canvas)
-  texture.anisotropy = 16
+  const texture = createPainting(canvas, { anisotropy: sceneDetail.anisotropy })
   const material = groundMaterial({
     uniforms: {
       uPlan: { value: texture }, uPlanOrigin: { value: new Vector2(bounds.west, bounds.south) }, uPlanSize: { value: new Vector2(bounds.east - bounds.west, bounds.north - bounds.south) },
@@ -140,11 +141,8 @@ function createPavers() {
       pen.fillRect(column * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28)
     }
   }
-  const texture = new CanvasTexture(canvas)
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return new MeshStandardMaterial({ map: texture, roughness: 0.9 })
+  const map = createPainting(canvas, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, colorSpace: SRGBColorSpace, anisotropy: Math.min(8, sceneDetail.anisotropy) })
+  return new MeshStandardMaterial({ map, roughness: 0.9 })
 }
 
 function createIslands({ islands, level }: JunctionPlan) {

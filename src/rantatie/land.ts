@@ -1,3 +1,4 @@
+import { fetchFile } from '../fetchFile'
 import { spanLength, type MapPoint } from '../kouvola/map'
 import { createJunctionProbe, type JunctionPlan } from './junctionPlan'
 import { createTerrainGrid, type TerrainPlan } from './terrainGrid'
@@ -63,10 +64,9 @@ function createSideRoadIndex(sideRoads: SideRoad[]) {
 }
 
 export async function loadLand() {
-  const base = `${import.meta.env.BASE_URL}rantatie/`
   const [route, terrain] = await Promise.all([
-    fetch(`${base}route.json`).then((response): Promise<RouteFile> => response.json()),
-    fetch(`${base}terrain.bin`).then((response) => response.arrayBuffer()).then((buffer) => new Int16Array(buffer)),
+    fetchFile('rantatie/route.json').then((response): Promise<RouteFile> => response.json()),
+    fetchFile('rantatie/terrain.bin').then((response) => response.arrayBuffer()).then((buffer) => new Int16Array(buffer)),
   ])
   const { road } = route
   const grid = createTerrainGrid(route.grid, terrain)

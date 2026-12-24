@@ -1,4 +1,5 @@
 import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, type Material, type Object3D } from 'three'
+import { splitIntoDistricts } from '../kouvola/districts'
 import { paleMetal, rawConcrete, slateMetal } from '../kouvola/buildingParts'
 import { addAll, beam, neon, paintedPanel, prism, wallPanel } from '../kouvola/facade'
 import { along, spanLength, toWorld, type MapPoint, type Wall } from '../kouvola/map'
@@ -32,7 +33,7 @@ function tyreStacks(land: Land) {
     const tyres = new InstancedMesh(tyre, material, mine.length * layers.length)
     mine.forEach((at, i) => layers.forEach((layer) => tyres.setMatrixAt(i * layers.length + layer, new Matrix4().setPosition(toWorld(at, land.surfaceHeightAt(at) + 0.1 + layer * 0.23)))))
     tyres.castShadow = tyres.receiveShadow = true
-    stacks.add(tyres)
+    stacks.add(splitIntoDistricts(tyres))
   }
   return stacks
 }

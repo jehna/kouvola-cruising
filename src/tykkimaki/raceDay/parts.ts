@@ -1,7 +1,8 @@
 import {
-  BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, RepeatWrapping, type Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
+  BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, RepeatWrapping, type Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
   type Material, type Object3D,
 } from 'three'
+import { createPainting } from '../../atmosphere/painting'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { neon } from '../../kouvola/facade'
 import { along, spanLength, toWorld, type MapPoint, type Wall } from '../../kouvola/map'
@@ -38,9 +39,7 @@ function creaseTexture() {
     pen.quadraticCurveTo(x + Math.cos(turn) * reach * 0.5 + random() * 30, y + Math.sin(turn) * reach * 0.5, x + Math.cos(turn) * reach, y + Math.sin(turn) * reach)
     pen.stroke()
   }
-  const texture = new CanvasTexture(canvas)
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  return texture
+  return createPainting(canvas, { wrapS: RepeatWrapping, wrapT: RepeatWrapping })
 }
 const creases = creaseTexture()
 

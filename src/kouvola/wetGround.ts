@@ -1,8 +1,10 @@
 import {
-  CanvasTexture, ExtrudeGeometry, Group, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, MirroredRepeatWrapping, PerspectiveCamera,
+  ExtrudeGeometry, Group, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, MirroredRepeatWrapping, PerspectiveCamera,
   PlaneGeometry, Shape, SRGBColorSpace, Vector2, Vector3, WebGLRenderTarget, type Object3D, type Scene, type WebGLRenderer,
 } from 'three'
 import { showReflectionStandIns } from '../atmosphere/fineDetail'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { paintGround, paintGroundLight } from './groundPainting'
 import { createDampnessTexture, puddleEdges } from './puddles'
 import { photograph } from './wallMaterial'
@@ -60,10 +62,8 @@ const reflectionGlsl = /* glsl */ `
 
 export function createWetGround() {
   const mirror = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, wrapS: MirroredRepeatWrapping, wrapT: MirroredRepeatWrapping })
-  const paint = new CanvasTexture(paintGround())
-  paint.colorSpace = SRGBColorSpace
-  paint.anisotropy = 16
-  const lampLight = new CanvasTexture(paintGroundLight())
+  const paint = createPainting(paintGround(), { colorSpace: SRGBColorSpace, anisotropy: sceneDetail.anisotropy })
+  const lampLight = createPainting(paintGroundLight())
   const uniforms = {
     uMirror: { value: mirror.texture },
     uMirrorMatrix: { value: new Matrix4() },

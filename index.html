@@ -72,6 +72,8 @@
       #menu #credits { margin-top: 4px; font-size: 12px; opacity: 0.6; }
       @media (max-width: 640px) { #menu, #story, #mobile-warning { padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
       #racing { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      #failure { position: absolute; z-index: 1; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; font-size: 18px; pointer-events: auto; background: #0c0a16d9; }
+      #failure p { max-width: 34em; margin: 0; }
       #timing { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); }
       #standing { display: grid; grid-template-columns: 9em auto 9em; align-items: baseline; gap: 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
       #lap, #best { opacity: 0.72; }
@@ -202,6 +204,10 @@
         <button type="button" class="quiet for-touch" data-key="Escape">Valikko</button>
         <small class="for-keyboard">Enter tai A aloittaa · Esc tai Menu valikko</small>
       </section>
+      <section id="failure" role="alert" hidden>
+        <p id="failure-reason">Peli ei käynnisty tällä selaimella. Päivitä selain tai kokeile toista laitetta.</p>
+        <button type="button" onclick="location.reload()">Lataa uudelleen</button>
+      </section>
       <dialog id="story" aria-labelledby="story-title" closedby="any">
         <h2 id="story-title">Oodi Kouvolalle</h2>
         <p>Betonhelvetti. One shade of grey. Kouvostoliitto. Kouvolasta on helppo vitsailla, jos sen on nähnyt vain junan ikkunasta.</p>
@@ -211,6 +217,12 @@
         <form method="dialog"><button>Takaisin</button></form>
       </dialog>
     </div>
+    <script>
+      addEventListener('error', ({ target }) => {
+        const hasStarted = document.querySelector('#hud > section:not([hidden], #failure)')
+        if (!hasStarted && !(target instanceof HTMLImageElement)) document.getElementById('failure').hidden = false
+      }, true)
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

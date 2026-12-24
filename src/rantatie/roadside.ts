@@ -1,4 +1,5 @@
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, type Material } from 'three'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { darkRecess, paleMetal, roofTile, slateMetal } from '../kouvola/buildingParts'
 import { addAll, beam, Facade, gabledRoof, neon, tiledWall, type WallTile } from '../kouvola/facade'
 import { spanLength, toWorld, type MapPoint } from '../kouvola/map'
@@ -180,7 +181,7 @@ export function createRoadsideGrowth(land: Land) {
   const [grassShape, reedShape, flowerShape] = [bladeTuft(11, 0.5, 5), bladeTuft(9, 0.7, 6), new SphereGeometry(0.016, 5, 4)]
 
   const scatter = (from: number, count: number, shape: BufferGeometry, material: Material, pick: () => { left: number; size: [number, number] } | null, lift = 0) => () => {
-    const matrices = Array.from({ length: count }, () => {
+    const matrices = Array.from({ length: count * sceneDetail.growth }, () => {
       const choice = pick()
       if (!choice) return null
       const at = land.pointBeside(from + random() * 50, choice.left)

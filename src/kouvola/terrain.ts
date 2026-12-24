@@ -1,5 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { seededRandom } from '../seededRandom'
+import { splitIntoDistricts } from './districts'
 import { isInside, type MapPoint } from './map'
 import { createSolidMaterial } from './wallMaterial'
 import { swayInWind } from './wind'
@@ -96,7 +98,7 @@ export function createGrass() {
     const [easts, norths] = [outline.map(([east]) => east), outline.map(([, north]) => north)]
     const [west, south] = [Math.min(...easts), Math.min(...norths)]
     const [width, depth] = [Math.max(...easts) - west, Math.max(...norths) - south]
-    return Array.from({ length: Math.round(tufts * 1.6) }, (): Matrix4 | null => {
+    return Array.from({ length: Math.round(tufts * 1.6 * sceneDetail.growth) }, (): Matrix4 | null => {
       const at: MapPoint = [west + random() * width, south + random() * depth]
       if (!isInside(at, outline)) return null
       placement.position.set(at[0], Math.max(0, terrainHeightAt(at) - sunkBelowGround), -at[1])
@@ -111,6 +113,6 @@ export function createGrass() {
   const grass = new InstancedMesh(tuftGeometry(), blades, tufts.length)
   tufts.forEach((matrix, i) => grass.setMatrixAt(i, matrix))
   grass.receiveShadow = true
-  return grass
+  return splitIntoDistricts(grass)
 }
 

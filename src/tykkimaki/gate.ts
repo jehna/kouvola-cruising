@@ -1,4 +1,6 @@
-import { CanvasTexture, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, RepeatWrapping, Shape, SphereGeometry, SRGBColorSpace, Vector2, type Material } from 'three'
+import { CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, RepeatWrapping, Shape, SphereGeometry, SRGBColorSpace, Vector2, type Material } from 'three'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { darkRecess, slateMetal } from '../kouvola/buildingParts'
 import { addAll, beam, gabledRoof, neon, paintedPanel, prism, tiledWall, wallPanel, type WallTile } from '../kouvola/facade'
 import { along, spanLength, toWorld, type MapPoint, type Wall } from '../kouvola/map'
@@ -61,10 +63,7 @@ function towerPaint(boards: string, bands: (pen: Pen) => void) {
   pen.fillStyle = 'rgba(30,15,90,0.28)'
   for (let across = 0; across < towerSize.width; across += 0.22) pen.fillRect(across, 0, 0.03, towerSize.height)
   bands(pen)
-  const map = new CanvasTexture(canvas)
-  map.colorSpace = SRGBColorSpace
-  map.anisotropy = 8
-  map.wrapS = map.wrapT = RepeatWrapping
+  const map = createPainting(canvas, { colorSpace: SRGBColorSpace, anisotropy: Math.min(8, sceneDetail.anisotropy), wrapS: RepeatWrapping, wrapT: RepeatWrapping })
   map.repeat.set(1 / towerSize.width, 1 / towerSize.height)
   return new MeshStandardMaterial({ map, roughness: 0.7, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.16 })
 }

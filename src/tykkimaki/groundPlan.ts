@@ -1,3 +1,4 @@
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import type { MapPoint } from '../kouvola/map'
 import type { TreeSpot } from '../rantatie/land'
 import {
@@ -7,7 +8,7 @@ import {
 type Pen = CanvasRenderingContext2D
 
 const [asphaltInk, gravelInk, shadeInk] = ['#ff0000', '#00ff00', '#0000ff']
-const drawnPixelsPerMetre = 7
+const drawnPixelsPerMetre = 7 * sceneDetail.groundPaint
 const probedPixelsPerMetre = 2
 const { west, south, east, north } = paintedBounds
 

@@ -1,7 +1,9 @@
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, Color, ExtrudeGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, Shape, SRGBColorSpace, Vector2,
-  type Material, type Object3D,
+  BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, Shape, SRGBColorSpace, Vector2,
+  type Material, type Object3D, type Texture,
 } from 'three'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 import { along, spanLength, toWorld, type MapPoint, type Wall } from './map'
 import { createFacadeMaterial, type Photograph, type Rooms } from './wallMaterial'
 
@@ -11,25 +13,28 @@ type Look = { roughness?: number; metalness?: number }
 
 function facadeCanvas({ width, height, pixelsPerMetre = 48 }: FacadeSize) {
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(width * pixelsPerMetre)
-  canvas.height = Math.round(height * pixelsPerMetre)
+  canvas.width = Math.round(width * pixelsPerMetre * sceneDetail.wallPaint)
+  canvas.height = Math.round(height * pixelsPerMetre * sceneDetail.wallPaint)
   const pen = canvas.getContext('2d')!
   pen.scale(canvas.width / width, canvas.height / height)
   return pen
 }
 
-function facadeTexture(pen: Pen) {
-  const texture = new CanvasTexture(pen.canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
+const facadeTexture = (pen: Pen, settings = {}) => createPainting(pen.canvas, { colorSpace: SRGBColorSpace, anisotropy: Math.min(8, sceneDetail.anisotropy), ...settings })
+
+function darkCanvas(size: FacadeSize) {
+  const pen = facadeCanvas(size)
+  pen.fillStyle = '#000'
+  pen.fillRect(0, 0, size.width, size.height)
+  return pen
 }
+
+let unlitTexture: Texture | null = null
+const unlit = () => (unlitTexture ??= facadeTexture(darkCanvas({ width: 1, height: 1 })))
 
 export function paintedPanel(size: FacadeSize, paint: (wall: Pen, glow: Pen) => void, look: Look = {}) {
   const wall = facadeCanvas(size)
-  const glow = facadeCanvas(size)
-  glow.fillStyle = '#000'
-  glow.fillRect(0, 0, size.width, size.height)
+  const glow = darkCanvas(size)
   paint(wall, glow)
   const material = new MeshStandardMaterial({
     map: facadeTexture(wall), emissiveMap: facadeTexture(glow), emissive: new Color('#fff'), roughness: 0.8, ...look,
@@ -46,15 +51,17 @@ const byte = (value: number) => Math.round(Math.min(255, Math.max(0, value)))
 
 export class Facade {
   readonly colour: Pen
-  readonly glow: Pen
   private readonly relief: Pen
+  private paintedGlow: Pen | null = null
 
-  constructor(readonly width: number, readonly height: number, wall: { colour: string; roughness: number }, pixelsPerMetre = 56) {
+  constructor(readonly width: number, readonly height: number, wall: { colour: string; roughness: number }, readonly pixelsPerMetre = 56) {
     const size = { width, height, pixelsPerMetre }
-    ;[this.colour, this.glow, this.relief] = [facadeCanvas(size), facadeCanvas(size), facadeCanvas(size)]
+    ;[this.colour, this.relief] = [facadeCanvas(size), facadeCanvas(size)]
     this.panel({ x: 0, y: 0, width, height }, { ...wall, relief: 0 })
-    this.glow.fillStyle = '#000'
-    this.glow.fillRect(0, 0, width, height)
+  }
+
+  get glow() {
+    return (this.paintedGlow ??= darkCanvas(this))
   }
 
   panel({ x, y, width, height }: Area, { colour, relief = 0, roughness = 0.8, glow = 0 }: Finish) {
@@ -96,7 +103,7 @@ export class Facade {
   }
 
   lettering(text: string, x: number, y: number, font: string, colour: string, glow = 1) {
-    for (const [pen, strength] of [[this.colour, 1], [this.glow, glow]] as const) {
+    for (const [pen, strength] of glow > 0 ? [[this.colour, 1], [this.glow, glow]] as const : [[this.colour, 1]] as const) {
       pen.save()
       pen.translate(x, y)
       pen.scale(0.01, 0.01)
@@ -110,10 +117,11 @@ export class Facade {
   }
 
   build(photo: Photograph, rooms: Rooms, { isTiled = false, ...options }: { dirt?: number; photoStrength?: number; seed?: number; isTiled?: boolean } = {}) {
-    const relief = facadeTexture(this.relief)
-    relief.colorSpace = NoColorSpace
-    const sheets = { size: [this.width, this.height] as [number, number], colour: facadeTexture(this.colour), glow: facadeTexture(this.glow), relief }
-    if (isTiled) for (const sheet of [sheets.colour, sheets.glow, relief]) sheet.wrapS = sheet.wrapT = RepeatWrapping
+    const wrapping = isTiled ? { wrapS: RepeatWrapping, wrapT: RepeatWrapping } : {}
+    const sheets = {
+      size: [this.width, this.height] as [number, number], colour: facadeTexture(this.colour, wrapping), glow: this.paintedGlow ? facadeTexture(this.paintedGlow, wrapping) : unlit(),
+      relief: facadeTexture(this.relief, { colorSpace: NoColorSpace, ...wrapping }),
+    }
     const material = createFacadeMaterial(sheets, photo, rooms, options)
       return material
   }

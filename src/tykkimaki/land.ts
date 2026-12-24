@@ -1,3 +1,4 @@
+import { fetchFile } from '../fetchFile'
 import { isInside, type MapPoint } from '../kouvola/map'
 import type { TreeSpot } from '../rantatie/land'
 import { seededRandom } from '../seededRandom'
@@ -37,10 +38,9 @@ function plantSurroundings({ west, south, east, north }: Bounds) {
 }
 
 export async function loadLand() {
-  const base = `${import.meta.env.BASE_URL}tykkimaki/`
   const [file, buffer] = await Promise.all([
-    fetch(`${base}land.json`).then((response): Promise<LandFile> => response.json()),
-    fetch(`${base}land.bin`).then((response) => response.arrayBuffer()),
+    fetchFile('tykkimaki/land.json').then((response): Promise<LandFile> => response.json()),
+    fetchFile('tykkimaki/land.bin').then((response) => response.arrayBuffer()),
   ])
   const { west, south, columns, rows, heightCell, kindCell, kindColumns, kindRows } = file
   const bounds: Bounds = { west, south, east: west + (columns - 1) * heightCell, north: south + (rows - 1) * heightCell }

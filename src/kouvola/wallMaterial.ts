@@ -1,4 +1,6 @@
-import { CanvasTexture, Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { forgetImageAfterUpload } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
 
 const photographedWalls = {
   creamPlaster: { file: 'beige_wall_001', metres: 3 },
@@ -23,7 +25,7 @@ export type Rooms = {
   shelves: boolean
 }
 
-export type FacadeSheets = { size: [width: number, height: number]; colour: CanvasTexture; glow: CanvasTexture; relief: CanvasTexture }
+export type FacadeSheets = { size: [width: number, height: number]; colour: Texture; glow: Texture; relief: Texture }
 
 const loader = new TextureLoader()
 const loaded = new Map<string, Texture>()
@@ -31,9 +33,9 @@ const loaded = new Map<string, Texture>()
 export function photograph(path: string, isColour: boolean) {
   const existing = loaded.get(path)
   if (existing) return existing
-  const texture = loader.load(`${import.meta.env.BASE_URL}materials/${path}.jpg`)
+  const texture = forgetImageAfterUpload(loader.load(`${import.meta.env.BASE_URL}${sceneDetail.materials}/${path}.jpg`))
   texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.anisotropy = 8
+  texture.anisotropy = Math.min(8, sceneDetail.anisotropy)
   if (isColour) texture.colorSpace = SRGBColorSpace
   loaded.set(path, texture)
   return texture

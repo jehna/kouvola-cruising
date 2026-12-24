@@ -1,4 +1,5 @@
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import { createRenderLevels, pixelRatioAt } from './atmosphere/renderLevels'
 import { createRenderPipeline } from './atmosphere/renderPipeline'
 import { createGameAudio } from './audio/gameAudio'
 import type { SoundSettings } from './audio/soundSettings'
@@ -17,6 +18,7 @@ import type { createCarParticles } from './particles/carParticles'
 import type { createSkidMarks } from './particles/skidMarks'
 import type { createCheckpointMarkers } from './race/checkpointMarkers'
 import type { Course } from './race/course'
+import { showFailure } from './menu/failure'
 import { createHud } from './race/hud'
 import { loadPersonalBest, savePersonalBest } from './race/personalBest'
 import { advanceRace, inMenu, onStartingGrid, passedCheckpoints, type Race } from './race/race'
@@ -39,6 +41,7 @@ export type World = {
 
 export function playCourse(renderer: WebGLRenderer, course: Course, world: World, soundSettings: SoundSettings, controller: GameController) {
   const pipeline = createRenderPipeline(renderer, course.atmosphere)
+  const levels = createRenderLevels()
   const chase = createChaseCamera(course.viewDistance)
   const filmFromTrackside = createTracksideCamera(chase.camera, course.tripods)
   const poseCar = createCarPose(world.playerCar, world.groundHeightAt)
@@ -108,11 +111,12 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
 
   function fitToWindow() {
     const [width, height] = [window.innerWidth, window.innerHeight]
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    const level = levels.now()
+    renderer.setPixelRatio(pixelRatioAt(level, width, height))
     renderer.setSize(width, height)
     chase.camera.aspect = width / height
-    const internal = pipeline.resize(width, height)
-    world.resizeMirror(internal.width, internal.height)
+    const internal = pipeline.resize(width, height, level)
+    world.resizeMirror(internal.width * level.mirrorShare, internal.height * level.mirrorShare)
   }
 
   const inspection: { place: ((camera: typeof chase.camera) => void) | null } = { place: null }
@@ -127,12 +131,15 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
   }
 
   const physicsStep = 1 / 120
+  const longestFrame = 0.25
   let unsimulated = 0
   let previousTime = performance.now()
 
   function frame(now: number) {
-    const elapsed = Math.min(0.1, Math.max(0, (now - previousTime) / 1000))
+    const sinceLastFrame = Math.max(0, (now - previousTime) / 1000)
+    const elapsed = Math.min(longestFrame, sinceLastFrame)
     previousTime = now
+    if (levels.dropsAfter(sinceLastFrame)) fitToWindow()
     if (race.phase === 'menu' && route.hasEndedAt(route.nearestMetre(car.position))) goTo(inMenu)
     const controls = currentControls()
     for (unsimulated += elapsed; unsimulated >= physicsStep; unsimulated -= physicsStep) simulate(controls, physicsStep)
@@ -158,7 +165,17 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
     pipeline.render(world.scene, chase.camera, now / 1000, { distance: chase.camera.position.distanceTo(position), aperture: isFollowing ? 1 : 2.1 })
   }
 
+  function runFrame(now: number) {
+    try {
+      frame(now)
+    } catch (error) {
+      console.error(error)
+      renderer.setAnimationLoop(null)
+      showFailure('running')
+    }
+  }
+
   window.addEventListener('resize', fitToWindow)
   fitToWindow()
-  renderer.setAnimationLoop(frame)
+  renderer.setAnimationLoop(runFrame)
 }

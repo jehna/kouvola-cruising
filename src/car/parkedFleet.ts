@@ -1,7 +1,21 @@
 import { Color, Group, InstancedMesh, Matrix4, Mesh, type CubeTexture, type Object3D } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { groupedBy, splitIntoDistricts } from '../kouvola/districts'
 import { toWorld, type MapPoint, type ParkedCar } from '../kouvola/map'
 import { seededRandom } from '../seededRandom'
 import { createCorolla } from './corolla'
+
+function meshesOf(model: Object3D) {
+  const meshes: Mesh[] = []
+  model.traverse((part) => { if (part instanceof Mesh) meshes.push(part) })
+  return meshes
+}
+
+function mergeParts(parts: Mesh[]) {
+  const toFirst = parts[0].matrixWorld.clone().invert()
+  const isIndexed = parts.every(({ geometry }) => geometry.index)
+  return mergeGeometries(parts.map(({ geometry, matrixWorld }) => (isIndexed || !geometry.index ? geometry.clone() : geometry.toNonIndexed()).applyMatrix4(toFirst.clone().multiply(matrixWorld))))
+}
 
 export function createParkedFleet(cars: ParkedCar[], surroundings: CubeTexture, groundHeightAt: (point: MapPoint) => number = () => 0) {
   const pattern = createCorolla('#ffffff', surroundings, 'parked')
@@ -15,13 +29,12 @@ export function createParkedFleet(cars: ParkedCar[], surroundings: CubeTexture, 
   })
   const colours = cars.map(({ colour }) => new Color(colour))
   const fleet = new Group()
-  pattern.model.traverse((part: Object3D) => {
-    if (!(part instanceof Mesh)) return
-    const copies = new InstancedMesh(part.geometry, part.material, cars.length)
-    spots.forEach((spot, i) => copies.setMatrixAt(i, spot.clone().multiply(part.matrixWorld)))
-    if (pattern.painted.includes(part)) colours.forEach((colour, i) => copies.setColorAt(i, colour))
+  groupedBy(meshesOf(pattern.model), ({ material }) => material).forEach((parts) => {
+    const copies = new InstancedMesh(mergeParts(parts), parts[0].material, cars.length)
+    spots.forEach((spot, i) => copies.setMatrixAt(i, spot.clone().multiply(parts[0].matrixWorld)))
+    if (pattern.painted.includes(parts[0])) colours.forEach((colour, i) => copies.setColorAt(i, colour))
     copies.castShadow = copies.receiveShadow = true
-    fleet.add(copies)
+    fleet.add(splitIntoDistricts(copies))
   })
   return fleet
 }

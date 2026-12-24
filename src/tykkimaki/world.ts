@@ -51,7 +51,9 @@ function lightBySky(renderer: WebGLRenderer, scene: Scene) {
   const skyOnly = new Scene()
   skyOnly.add(dome.clone())
   scene.add(dome)
-  scene.environment = new PMREMGenerator(renderer).fromScene(skyOnly, 0, 0.1, 2000).texture
+  const generator = new PMREMGenerator(renderer)
+  scene.environment = generator.fromScene(skyOnly, 0, 0.1, 2000).texture
+  generator.dispose()
   scene.environmentIntensity = augustEvening.skyLight
   scene.fog = new FogExp2(new Color(augustEvening.fog.colour), augustEvening.fog.density)
 }

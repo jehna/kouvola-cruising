@@ -2,6 +2,7 @@ import { createSoundSettings } from './audio/soundSettings'
 import { createGameController } from './gameController'
 import { operateMenusWith } from './menu/controllerMenu'
 import { isOnMobile, visitorTriesAnyway } from './menu/mobileWarning'
+import { showFailure } from './menu/failure'
 import { presentSoundControls } from './menu/soundControls'
 import { offerStory } from './menu/story'
 import { allowStart, presentTracks, showMenu } from './menu/trackMenu'
@@ -18,6 +19,10 @@ const soundSettings = createSoundSettings()
 presentTracks()
 presentSoundControls(soundSettings)
 showMenu()
-const { startGame } = await import('./startGame')
-await startGame(chosenTrack, soundSettings, controller)
-allowStart()
+try {
+  const { startGame } = await import('./startGame')
+  if (await startGame(chosenTrack, soundSettings, controller)) allowStart()
+} catch (error) {
+  console.error(error)
+  showFailure('loading')
+}

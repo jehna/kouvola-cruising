@@ -4,7 +4,10 @@ import {
   type MeshPhongMaterial,
 } from 'three'
 import { markAsFineDetail, markAsReflectionOnly } from '../atmosphere/fineDetail'
+import { forgetImageAfterUpload } from '../atmosphere/painting'
+import { isLightScene, sceneDetail } from '../atmosphere/sceneDetail'
 import { seededRandom } from '../seededRandom'
+import { splitIntoDistricts } from './districts'
 import { toWorld } from './map'
 import { distantPlantings, nearPlantings, type Planting, type Species } from './plantings'
 import { terrainHeightAt } from './terrain'
@@ -21,6 +24,7 @@ const appearance = {
 } as const satisfies Record<Species, object>
 
 function foliageMaterial({ map }: MeshPhongMaterial, colour: string) {
+  forgetImageAfterUpload(map!)
   const material = new MeshStandardMaterial({ map, color: colour, alphaTest: 0.42, side: DoubleSide, roughness: 0.62, alphaToCoverage: true })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWind = wind
@@ -41,7 +45,8 @@ function foliageMaterial({ map }: MeshPhongMaterial, colour: string) {
 }
 
 function barkMaterial({ map, normalMap }: MeshPhongMaterial) {
-  return new MeshStandardMaterial({ map, normalMap, roughness: 0.95 })
+  for (const texture of [map!, normalMap!]) forgetImageAfterUpload(texture)
+  return new MeshStandardMaterial({ map, normalMap: isLightScene ? null : normalMap, roughness: 0.95 })
 }
 
 function roundCrownNormals(leaves: BufferGeometry) {
@@ -55,6 +60,13 @@ function roundCrownNormals(leaves: BufferGeometry) {
   }
 }
 
+function simplifyBranches({ options: { branch } }: Tree) {
+  for (const level of [0, 1, 2, 3] as const) {
+    branch.sections[level] = Math.ceil(branch.sections[level] / 2)
+    branch.segments[level] = Math.max(3, Math.ceil(branch.segments[level] / 2))
+  }
+}
+
 export function growVariant(kind: Species, seed: number, isDistant: boolean) {
   const { preset, leafCount, leafSize, foliage } = appearance[kind]
   const tree = new Tree()
@@ -62,6 +74,7 @@ export function growVariant(kind: Species, seed: number, isDistant: boolean) {
   tree.options.seed = seed
   tree.options.leaves.count = isDistant ? Math.ceil(leafCount * 0.45) : leafCount
   tree.options.leaves.size = isDistant ? leafSize * 1.5 : leafSize
+  if (isLightScene) simplifyBranches(tree)
   if (kind === 'pine') tree.options.branch.start[1] = 0.62
   if (kind === 'columnarAspen') {
     tree.options.branch.start[1] = 0.05
@@ -78,7 +91,7 @@ export function growVariant(kind: Species, seed: number, isDistant: boolean) {
   }
 }
 
-function plantVariant(kind: Species, plantings: Planting[], seed: number, isDistant: boolean) {
+function plantVariant(kind: Species, plantings: Planting[], seed: number, isDistant: boolean, castsShadow: boolean) {
   const variant = growVariant(kind, seed, isDistant)
   const random = seededRandom(seed)
   const branches = new InstancedMesh(variant.branches, variant.bark, plantings.length)
@@ -96,26 +109,26 @@ function plantVariant(kind: Species, plantings: Planting[], seed: number, isDist
     leaves.setColorAt(i, new Color().setHSL(0.2 + random() * 0.07, 0.25, 0.78 + random() * 0.14))
   })
   for (const mesh of [branches, leaves]) {
-    mesh.castShadow = !isDistant
+    mesh.castShadow = castsShadow
     mesh.receiveShadow = true
   }
-  return [branches, leaves]
+  return [branches, leaves].map(splitIntoDistricts)
 }
 
-function plantAll(plantings: Planting[], variantsPerSpecies: number, isDistant: boolean) {
+function plantAll(plantings: Planting[], variantsPerSpecies: number, isDistant: boolean, castsShadow = !isDistant) {
   return [...new Set(plantings.map(({ species }) => species))].flatMap((kind) => {
     const sameKind = plantings.filter(({ species }) => species === kind)
     return Array.from({ length: variantsPerSpecies }, (_, variant) => sameKind.filter((_, i) => i % variantsPerSpecies === variant))
-      .flatMap((share, variant) => (share.length ? plantVariant(kind, share, 1000 * variant + kind.length * 77, isDistant) : []))
+      .flatMap((share, variant) => (share.length ? plantVariant(kind, share, 1000 * variant + kind.length * 77, isDistant, castsShadow) : []))
   })
 }
 
 export function createTrees() {
   const trees = new Group()
-  trees.add(
-    ...plantAll(nearPlantings, 2, false).map(markAsFineDetail),
-    ...plantAll(nearPlantings, 1, true).map(markAsReflectionOnly),
-    ...plantAll(distantPlantings, 1, true))
+  const nearTrees = sceneDetail.hasNearTrees
+    ? [...plantAll(nearPlantings, 2, false).map(markAsFineDetail), ...plantAll(nearPlantings, 1, true).map(markAsReflectionOnly)]
+    : plantAll(nearPlantings, 1, true, true)
+  trees.add(...nearTrees, ...plantAll(distantPlantings, 1, true))
   return trees
 }
 

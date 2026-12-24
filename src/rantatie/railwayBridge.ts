@@ -212,7 +212,7 @@ export function createRailwayBridge(land: Land) {
   return bridge
 }
 
-const trackLine = (north: Station[], south: Station[]) => [...north.slice(1).toReversed(), ...south.slice(1)]
+const trackLine = (north: Station[], south: Station[]) => [...north.slice(1).reverse(), ...south.slice(1)]
 
 export type Track = 'southbound' | 'northbound'
 

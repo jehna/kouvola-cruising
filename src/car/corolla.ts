@@ -1,8 +1,10 @@
 import {
-  BoxGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, Shape,
+  BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, Shape,
   SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, type CubeTexture,
 } from 'three'
-import { corollaShells, wheelbaseHalf, wheelRadius, type Detail } from './corollaBody'
+import { createPainting } from '../atmosphere/painting'
+import { sceneDetail } from '../atmosphere/sceneDetail'
+import { corollaShells, meshDetail, wheelbaseHalf, wheelRadius, type Detail } from './corollaBody'
 import { createCarLights, createCarPaint, type CarLights } from './corollaPaint'
 
 export type Corolla = { model: Group; painted: Mesh[]; body: Group; steeredWheels: Group[]; rollingWheels: Group[]; lights: CarLights }
@@ -20,7 +22,7 @@ function spokeShape() {
 }
 
 function createWheel(side: 1 | -1, detail: Detail) {
-  const roundness = detail === 'hero' ? 48 : 18
+  const roundness = meshDetail[detail].wheelSides
   const tyreProfile = [[0.205, -0.092], [0.245, -0.1], [0.285, -0.092], [0.299, -0.07], [0.3, 0], [0.299, 0.07], [0.285, 0.092], [0.245, 0.1], [0.205, 0.092]]
   const rimProfile = [[0.19, -0.09], [0.206, 0.086], [0.214, 0.096], [0.2, 0.094], [0.186, 0.05], [0.18, -0.09]]
   const lathe = (profile: number[][], material: MeshStandardMaterial) =>
@@ -56,9 +58,7 @@ function decal(width: number, height: number, paint: (pen: CanvasRenderingContex
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
   paint(pen)
-  const map = new CanvasTexture(canvas)
-  map.colorSpace = SRGBColorSpace
-  map.anisotropy = 8
+  const map = createPainting(canvas, { colorSpace: SRGBColorSpace, anisotropy: Math.min(8, sceneDetail.anisotropy) })
   return new Mesh(new PlaneGeometry(width, height), new MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.4 }))
 }
 
