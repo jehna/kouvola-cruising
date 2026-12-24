@@ -9,8 +9,8 @@ the whole game runs in the browser with nothing to install.
 
 ## Getting started
 
-Open https://kouvolacruising.jesse.games/, pick a track and press Enter, or A on
-an Xbox controller.
+Open https://kouvolacruising.jesse.games/, pick a track and press Enter, A on an
+Xbox controller, or tap the start button.
 
 | Key | Xbox controller | Action |
 | --- | --- | --- |
@@ -25,6 +25,16 @@ an Xbox controller.
 
 On an iPad, pair the controller over Bluetooth and press any of its buttons to
 wake it up in the browser. Touch the screen once if there is no sound.
+
+On a phone or tablet the controls appear on the screen:
+
+| Touch | Action |
+| --- | --- |
+| Slide the left thumb sideways | Steer |
+| Kaasu | Throttle |
+| Jarru | Brake and reverse |
+| Käsijarru | Handbrake |
+| Buttons at the top right | Back to the road, restart and menu |
 
 ## Developing
 

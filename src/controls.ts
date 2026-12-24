@@ -1,6 +1,7 @@
 import type { Controls } from './car/driving'
 import type { Button, GameController } from './gameController'
 import { isReadingStory } from './menu/story'
+import { createTouchControls } from './touchControls'
 
 const drivingKeys = {
   forward: ['KeyW', 'ArrowUp'], backward: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], handbrake: ['Space'],
@@ -31,18 +32,18 @@ function createKeyboard(onKey: (code: string) => void) {
 }
 
 const keysOfButtons: Partial<Record<Button, string>> = { view: 'KeyR', y: 'KeyT', menu: 'Escape' }
-const withinReach = (value: number) => Math.min(1, Math.max(-1, value))
+
+function combineControls(...sources: Controls[]): Controls {
+  const total = (axis: 'throttle' | 'steer') => Math.min(1, Math.max(-1, sources.reduce((sum, source) => sum + source[axis], 0)))
+  return { throttle: total('throttle'), steer: total('steer'), handbrake: sources.some(({ handbrake }) => handbrake) }
+}
 
 export function createPlayer(controller: GameController, onKey: (code: string) => void) {
   const keyboard = createKeyboard(onKey)
+  const touch = createTouchControls(onKey)
   controller.onPress((button) => {
     const key = keysOfButtons[button]
     if (key && !isReadingStory()) onKey(key)
   })
-  return {
-    read: (): Controls => {
-      const [keys, pad] = [keyboard.read(), controller.read()]
-      return { throttle: withinReach(keys.throttle + pad.throttle), steer: withinReach(keys.steer + pad.steer), handbrake: keys.handbrake || pad.handbrake }
-    },
-  }
+  return { read: () => combineControls(keyboard.read(), controller.read(), touch.read()) }
 }

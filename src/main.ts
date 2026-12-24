@@ -5,9 +5,11 @@ import { isOnMobile, visitorTriesAnyway } from './menu/mobileWarning'
 import { presentSoundControls } from './menu/soundControls'
 import { offerStory } from './menu/story'
 import { allowStart, presentTracks, showMenu } from './menu/trackMenu'
+import { followInputMethod } from './touchControls'
 import { chosenTrack } from './tracks'
 
 const controller = createGameController()
+followInputMethod(controller)
 offerStory()
 operateMenusWith(controller)
 if (isOnMobile()) await visitorTriesAnyway()

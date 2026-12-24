@@ -4,6 +4,9 @@ import type { CarState } from './driving'
 
 const blend = (rate: number, dt: number) => 1 - Math.exp(-rate * dt)
 
+const narrowestView = Math.PI / 4
+const fovInPortrait = (aspect: number) => (Math.atan(Math.tan(narrowestView / 2) / aspect) * 360) / Math.PI
+
 export function createChaseCamera(viewDistance = 900) {
   const camera = new PerspectiveCamera(50, 1, 0.1, viewDistance)
   showFineDetail(camera)
@@ -22,7 +25,7 @@ export function createChaseCamera(viewDistance = 900) {
     focus.set(carPosition.x + Math.cos(heading) * 4, carPosition.y + 1.12, carPosition.z - Math.sin(heading) * 4)
     camera.position.copy(position)
     camera.lookAt(focus)
-    camera.fov += (50 + speed * 0.75 - camera.fov) * blend(3, dt)
+    camera.fov += (Math.max(50 + speed * 0.75, fovInPortrait(camera.aspect)) - camera.fov) * blend(3, dt)
     camera.updateProjectionMatrix()
   }
   const snap = () => { heading = null }
