@@ -6,6 +6,7 @@ type Pedal = 'throttle' | 'brake' | 'handbrake'
 
 const keysOfDesktopPlay = /^(Key|Arrow|Space|Enter)/
 const steeringDeadZone = 0.08
+const resultsSettleFor = 700
 const releases = ['pointerup', 'pointercancel', 'lostpointercapture'] as const
 
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x))
@@ -47,14 +48,14 @@ function createSteeringPad(pad: HTMLElement) {
 }
 
 function createPedals(area: HTMLElement) {
-  const pressed = new Map<number, Pedal>()
+  const pressed = new Map<number, Pedal | null>()
   const pedals = [...area.querySelectorAll<HTMLElement>('[data-pedal]')]
   const isPressed = (pedal: Pedal) => [...pressed.values()].includes(pedal)
   const showPressed = () => pedals.forEach((pedal) => pedal.toggleAttribute('data-pressed', isPressed(pedal.dataset.pedal as Pedal)))
 
   const press = ({ pointerId, clientX, clientY }: PointerEvent) => {
     const pedal = pedals.find((candidate) => candidate.contains(document.elementFromPoint(clientX, clientY)))
-    if (pedal) pressed.set(pointerId, pedal.dataset.pedal as Pedal)
+    pressed.set(pointerId, pedal ? (pedal.dataset.pedal as Pedal) : (pressed.get(pointerId) ?? null))
     showPressed()
   }
   const release = () => {
@@ -73,15 +74,33 @@ function createPedals(area: HTMLElement) {
   return { isPressed, release }
 }
 
-function listenToCommands(controls: HTMLElement, onKey: (code: string) => void) {
-  document.querySelectorAll<HTMLElement>('[data-key]').forEach((button) => {
-    const command = () => onKey(button.dataset.key!)
-    button.addEventListener('click', command)
-    // Browsers skip the click of a second finger while the first one holds a pedal
-    if (controls.contains(button)) button.addEventListener('pointerup', ({ pointerType, clientX, clientY }) => {
-      if (pointerType !== 'mouse' && button.contains(document.elementFromPoint(clientX, clientY))) command()
-    })
+// Browsers skip the click of a second finger while the first one holds a pedal
+function clickWithAnyFinger(button: HTMLElement, isReady: (event: Event) => boolean) {
+  let finger: number | null = null
+  button.addEventListener('pointerdown', (event) => { if (event.pointerType !== 'mouse' && isReady(event)) finger = event.pointerId })
+  button.addEventListener('pointerup', ({ pointerId, clientX, clientY }) => {
+    if (pointerId !== finger) return
+    finger = null
+    if (button.contains(document.elementFromPoint(clientX, clientY))) button.click()
   })
+  button.addEventListener('touchend', (event) => event.preventDefault())
+}
+
+// The results appear under thumbs that are still steering
+function ignoreTapsMeantForDriving(results: HTMLElement) {
+  let shownAt = 0
+  new MutationObserver(() => { if (!results.hidden) shownAt = performance.now() }).observe(results, { attributeFilter: ['hidden'] })
+  const isSettled = ({ timeStamp }: Event) => timeStamp - shownAt > resultsSettleFor
+  results.addEventListener('click', (event) => { if (event.detail > 0 && !isSettled(event)) event.stopPropagation() }, { capture: true })
+  return isSettled
+}
+
+function listenToCommands(controls: HTMLElement, onKey: (code: string) => void) {
+  const results = document.getElementById('results')!
+  const isSettled = ignoreTapsMeantForDriving(results)
+  document.querySelectorAll<HTMLElement>('[data-key]').forEach((button) => button.addEventListener('click', () => onKey(button.dataset.key!)))
+  controls.querySelectorAll<HTMLElement>('[data-key]').forEach((button) => clickWithAnyFinger(button, () => true))
+  results.querySelectorAll('button').forEach((button) => clickWithAnyFinger(button, isSettled))
 }
 
 export function createTouchControls(onKey: (code: string) => void) {
@@ -96,8 +115,8 @@ export function createTouchControls(onKey: (code: string) => void) {
   controls.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
   window.addEventListener('blur', releaseAll)
   document.addEventListener('visibilitychange', releaseAll)
-  // The size changes when the controls are hidden or the device is turned
-  new ResizeObserver(releaseAll).observe(controls)
+  window.matchMedia('(orientation: portrait)').addEventListener('change', releaseAll)
+  new ResizeObserver(([{ contentRect }]) => { if (contentRect.width === 0) releaseAll() }).observe(controls)
 
   return {
     read: (): Controls => ({
