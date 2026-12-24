@@ -5,9 +5,8 @@ import {
 import { createPainting } from '../atmosphere/painting'
 import { sceneDetail } from '../atmosphere/sceneDetail'
 import { corollaShells, meshDetail, wheelbaseHalf, wheelRadius, type Detail } from './corollaBody'
-import { createCarLights, createCarPaint, type CarLights } from './corollaPaint'
-
-export type Corolla = { model: Group; painted: Mesh[]; body: Group; steeredWheels: Group[]; rollingWheels: Group[]; lights: CarLights }
+import { createCarLights, createCarPaint } from './corollaPaint'
+import type { CarModel, Lamps } from './vehicle'
 
 const rubber = new MeshStandardMaterial({ color: '#0d0d0f', roughness: 0.88 })
 const alloy = new MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.24, metalness: 0.85 })
@@ -50,7 +49,7 @@ function createWheel(side: 1 | -1, detail: Detail) {
   return spin
 }
 
-function decal(width: number, height: number, paint: (pen: CanvasRenderingContext2D) => void) {
+export function decal(width: number, height: number, paint: (pen: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
   canvas.height = Math.round((1024 * height) / width)
@@ -62,7 +61,7 @@ function decal(width: number, height: number, paint: (pen: CanvasRenderingContex
   return new Mesh(new PlaneGeometry(width, height), new MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.4 }))
 }
 
-function licencePlate() {
+export function licencePlate(registration: string) {
   const plate = decal(0.45, 0.1, (pen) => {
     pen.fillStyle = '#eceae2'
     pen.fillRect(0, 0, 1024, 228)
@@ -71,13 +70,13 @@ function licencePlate() {
     pen.strokeRect(12, 12, 1000, 204)
     pen.fillStyle = '#111'
     pen.font = '700 190px "DIN Alternate", Helvetica'
-    pen.fillText('AMI-598', 512, 122)
+    pen.fillText(registration, 512, 122)
   })
   plate.material.emissive.set('#3a3833')
   return plate
 }
 
-const badge = (text: string, width: number, height: number) => decal(width, height, (pen) => {
+export const badge = (text: string, width: number, height: number) => decal(width, height, (pen) => {
   const shine = pen.createLinearGradient(0, 0, 0, pen.canvas.height)
   shine.addColorStop(0, '#f6f8fa')
   shine.addColorStop(1, '#a9b0b8')
@@ -147,7 +146,9 @@ function underbody() {
   return [floor, ...wells]
 }
 
-export function createCorolla(colour: string, surroundings: CubeTexture, detail: Detail): Corolla {
+const lamps: Lamps = { headlights: [1.9, 0.62], tailLights: [-2.5, 0.65], underglow: '#8a3cff' }
+
+export function createCorolla(colour: string, surroundings: CubeTexture, detail: Detail): CarModel {
   const shells = corollaShells(detail)
   const lights = createCarLights()
   const paint = createCarPaint(colour, surroundings, lights)
@@ -158,10 +159,10 @@ export function createCorolla(colour: string, surroundings: CubeTexture, detail:
   body.add(...painted, ...underbody())
   if (detail === 'hero') body.add(spoiler, brakeLight, ...exhaust(), ...rearDetails())
 
-  const rearPlate = licencePlate()
+  const rearPlate = licencePlate('AMI-598')
   rearPlate.position.set(-1.962, 0.69, 0)
   rearPlate.rotation.y = -Math.PI / 2
-  const frontPlate = licencePlate()
+  const frontPlate = licencePlate('AMI-598')
   frontPlate.position.set(2.066, 0.44, 0)
   frontPlate.rotation.y = Math.PI / 2
   const sticker = rearWindowSticker()
@@ -183,5 +184,5 @@ export function createCorolla(colour: string, surroundings: CubeTexture, detail:
   const model = new Group()
   model.add(body, ...wheels.map(({ mount }) => mount))
   model.traverse((part) => { part.castShadow = part.receiveShadow = true })
-  return { model, painted, body, lights, steeredWheels: wheels.slice(0, 2).map(({ mount }) => mount), rollingWheels: wheels.map(({ wheel }) => wheel) }
+  return { model, painted, body, lights, lamps, steeredWheels: wheels.slice(0, 2).map(({ mount }) => mount), rollingWheels: wheels.map(({ wheel }) => wheel) }
 }

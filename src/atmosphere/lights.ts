@@ -1,5 +1,5 @@
 import { DepthTexture, DirectionalLight, LessEqualCompare, LinearFilter, PointLight, RedFormat, SpotLight, UnsignedIntType, Vector3, WebGLRenderTarget, type Scene } from 'three'
-import type { Corolla } from '../car/corolla'
+import type { CarModel } from '../car/vehicle'
 import type { Atmosphere } from './summerNight'
 import { lightDirection } from './keyLight'
 import { sceneDetail } from './sceneDetail'
@@ -25,15 +25,18 @@ function createKeyLight({ colour, intensity }: Atmosphere['light']) {
   return sun
 }
 
-export function createHeadlights(car: Corolla, { power, reach }: Atmosphere['headlights']) {
+export function createHeadlights(car: CarModel, { power, reach }: Atmosphere['headlights']) {
   const beam = new SpotLight('#ffe3b0', power, reach, 0.5, 0.75, 1.7)
-  beam.position.set(1.9, 0.62, 0)
+  const { headlights, tailLights, underglow: glowColour } = car.lamps
+  beam.position.set(...headlights, 0)
   beam.target.position.set(12, -0.4, 0)
   const tailGlow = new PointLight('#ff1c10', 0.6, 5, 1.8)
-  tailGlow.position.set(-2.5, 0.65, 0)
-  const underglow = new PointLight('#8a3cff', 3, 1.5, 1.2)
+  tailGlow.position.set(...tailLights, 0)
+  car.model.add(beam, beam.target, tailGlow)
+  if (!glowColour) return
+  const underglow = new PointLight(glowColour, 3, 1.5, 1.2)
   underglow.position.set(0, 0.12, 0)
-  car.model.add(beam, beam.target, tailGlow, underglow)
+  car.model.add(underglow)
 }
 
 const lampPower = 60

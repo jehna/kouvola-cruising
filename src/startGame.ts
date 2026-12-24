@@ -4,9 +4,11 @@ import { forgetGeometryAfterUpload, uploadPaintingsWith } from './atmosphere/pai
 import { rememberHeavyScene } from './atmosphere/sceneDetail'
 import type { SoundSettings } from './audio/soundSettings'
 import { playCourse } from './game'
+import type { CarEntry } from './cars'
 import type { GameController } from './gameController'
 import { loadSignFonts } from './kouvola/signage'
 import { showFailure } from './menu/failure'
+import { courseForCar } from './race/carCourse'
 import type { TrackEntry } from './tracks'
 
 function createRenderer() {
@@ -34,19 +36,19 @@ function reportLostContext(renderer: WebGLRenderer) {
   })
 }
 
-export async function startGame(track: TrackEntry, soundSettings: SoundSettings, controller: GameController) {
+export async function startGame(track: TrackEntry, car: CarEntry, soundSettings: SoundSettings, controller: GameController) {
   const renderer = createRenderer()
   if (!renderer) {
     showFailure('graphics')
     return false
   }
   reportLostContext(renderer)
-  const [{ course, createWorld }] = await Promise.all([track.load(), loadSignFonts()])
+  const [{ course, createWorld }, { vehicle }] = await Promise.all([track.load(), car.load(), loadSignFonts()])
   placeKeyLight(course.atmosphere.light)
   uploadPaintingsWith(renderer)
-  const world = createWorld(renderer)
+  const world = createWorld(renderer, vehicle)
   forgetGeometryAfterUpload(world.scene)
   document.body.prepend(renderer.domElement)
-  playCourse(renderer, course, world, soundSettings, controller)
+  playCourse(renderer, courseForCar(course, track, car, vehicle), world, vehicle, soundSettings, controller)
   return true
 }

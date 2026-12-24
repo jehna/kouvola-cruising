@@ -1,8 +1,8 @@
 import { Color, FogExp2, Group, PMREMGenerator, Scene, type WebGLRenderer } from 'three'
 import { createCarReflections } from '../atmosphere/carReflections'
 import { createHeadlights, createLightsAround } from '../atmosphere/lights'
-import { createCorolla } from '../car/corolla'
 import { createParkedFleet } from '../car/parkedFleet'
+import type { Vehicle } from '../car/vehicle'
 import { createParkedBuses, createRailwayYard } from './railwayYard'
 import { createGrass, createHills } from './terrain'
 import { createBuildings } from './buildings'
@@ -32,19 +32,19 @@ function clockTextDuring(race: Race) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export function createWorld(renderer: WebGLRenderer): World {
+export function createWorld(renderer: WebGLRenderer, vehicle: Vehicle): World {
   const scene = new Scene()
   const sky = createSky()
   const ground = createWetGround()
   const lampBeams = createLampBeams()
   const reflections = createCarReflections(renderer)
-  const playerCar = createCorolla('#0fa3ae', reflections.texture, 'hero')
+  const playerCar = vehicle.build(reflections.texture)
   createHeadlights(playerCar, summerNight.headlights)
   const cars = new Group()
   const railway = createRailwayYard()
   const stationClock = createStationClock()
-  const carParticles = createCarParticles({ lampPosts, steamVents: manholes, puddleDepthAt })
-  const skidMarks = createSkidMarks(groundHeightAt)
+  const carParticles = createCarParticles({ lampPosts, steamVents: manholes, puddleDepthAt }, vehicle)
+  const skidMarks = createSkidMarks(groundHeightAt, vehicle)
   const summerAir = createSummerAir(lampPosts.map((post) => toWorld(post, 9)))
   const checkpointMarkers = createCheckpointMarkers(checkpoints, groundHeightAt)
 

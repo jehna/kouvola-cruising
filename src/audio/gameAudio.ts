@@ -1,5 +1,6 @@
 import type { EngineState } from '../car/drivetrain'
 import type { CarState } from '../car/driving'
+import type { Vehicle } from '../car/vehicle'
 import type { Race } from '../race/race'
 import { createMixer } from './mixer'
 import { createMusic } from './music'
@@ -9,7 +10,7 @@ import type { SoundSettings } from './soundSettings'
 
 export type HeardMoment = { car: CarState; engine: EngineState; race: Race; impact: number; listenerDistance: number; puddleDepth: number; trainRumble: number }
 
-export function createGameAudio(checkpointsPerLap: number, settings: SoundSettings) {
+export function createGameAudio(checkpointsPerLap: number, settings: SoundSettings, vehicle: Vehicle) {
   let context: AudioContext | null = null
   let soundscape: Soundscape | null = null
   let music: ReturnType<typeof createMusic> | null = null
@@ -19,7 +20,7 @@ export function createGameAudio(checkpointsPerLap: number, settings: SoundSettin
     context = new AudioContext({ latencyHint: 'interactive' })
     const mixer = createMixer(context, settings)
     music = createMusic(context, mixer.music)
-    createSoundscape(context, mixer.effects).then((ready) => { soundscape = ready }, (error: unknown) => console.error('Äänet eivät käynnistyneet', error))
+    createSoundscape(context, mixer.effects, vehicle).then((ready) => { soundscape = ready }, (error: unknown) => console.error('Äänet eivät käynnistyneet', error))
   }
   const wake = () => {
     if (!context) startUp()

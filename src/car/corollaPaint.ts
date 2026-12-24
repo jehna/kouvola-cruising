@@ -2,6 +2,8 @@ import { Color, MeshStandardMaterial, type CubeTexture } from 'three'
 import { brightestCarGlint } from '../atmosphere/keyLight'
 import { cabinHalfWidthGlsl } from './corollaBody'
 
+export type Skin = { name: string; cabinGlsl: string; surfaceGlsl: string; roughness: number; metalness: number }
+
 export type CarLights = { uDriver: { value: number }; uTailLight: { value: number }; uBrake: { value: number }; uHeadlight: { value: number } }
 
 export const createCarLights = (): CarLights => ({ uDriver: { value: 1 }, uTailLight: { value: 1 }, uBrake: { value: 0 }, uHeadlight: { value: 1 } })
@@ -17,23 +19,27 @@ const shapesGlsl = /* glsl */ `
   float seam(float shape, float width) { float w = max(fwidth(shape), 0.0008); return 1.0 - smoothstep(width - w, width + w, abs(shape)); }
 `
 
-const cabinGlsl = /* glsl */ `
+const glsl = (value: number) => value.toFixed(4)
+
+type Cabin = { halfWidth: number; front: number; rear: number; glassFrom: number; glassTo: number; pillar: number; seatRow: number; seatSpacing: number; rise: number }
+
+export const createCabinGlsl = ({ halfWidth, front, rear, glassFrom, glassTo, pillar, seatRow, seatSpacing, rise }: Cabin) => /* glsl */ `
   float occupant(vec3 at, float seat, float isDriver) {
-    vec2 q = at.zy - vec2(seat, 0.0);
+    vec2 q = at.zy - vec2(seat, ${glsl(rise)});
     float headrest = boxShape(q, vec2(0.0, 1.075), vec2(0.115, 0.075), 0.05);
     float backrest = boxShape(q, vec2(0.0, 0.8), vec2(0.23, 0.2), 0.08);
     float person = min(ellipseShape(q, vec2(0.0, 1.165), vec2(0.082, 0.11)), ellipseShape(q, vec2(0.0, 0.93), vec2(0.235, 0.13)));
     return min(min(headrest, backrest), mix(9.0, person, isDriver));
   }
   vec3 throughGlass(vec3 from, vec3 sight) {
-    float exitSide = (sign(sight.z) * 0.62 - from.z) / (abs(sight.z) < 1e-3 ? 1e-3 : sight.z);
-    float exitEnd = ((sight.x > 0.0 ? 0.62 : -1.5) - from.x) / (abs(sight.x) < 1e-3 ? 1e-3 : sight.x);
+    float exitSide = (sign(sight.z) * ${glsl(halfWidth)} - from.z) / (abs(sight.z) < 1e-3 ? 1e-3 : sight.z);
+    float exitEnd = ((sight.x > 0.0 ? ${glsl(front)} : ${glsl(rear)}) - from.x) / (abs(sight.x) < 1e-3 ? 1e-3 : sight.x);
     vec3 exit = from + sight * min(exitSide, exitEnd);
-    float daylight = smoothstep(0.985, 1.0, exit.y) * smoothstep(1.285, 1.26, exit.y) * smoothstep(0.03, 0.05, abs(exit.x + 0.36) + step(exitEnd, exitSide));
-    float reachFront = (0.02 - from.x) / (abs(sight.x) < 1e-3 ? 1e-3 : sight.x);
+    float daylight = smoothstep(${glsl(glassFrom)}, ${glsl(glassFrom + 0.015)}, exit.y) * smoothstep(${glsl(glassTo)}, ${glsl(glassTo - 0.025)}, exit.y) * smoothstep(0.03, 0.05, abs(exit.x - ${glsl(pillar)}) + step(exitEnd, exitSide));
+    float reachFront = (${glsl(seatRow)} - from.x) / (abs(sight.x) < 1e-3 ? 1e-3 : sight.x);
     vec3 atSeats = from + sight * reachFront;
     float isCrossed = step(0.0, reachFront) * step(reachFront, min(exitSide, exitEnd));
-    float seats = min(occupant(atSeats, -0.36, uDriver), occupant(atSeats, 0.36, 0.0));
+    float seats = min(occupant(atSeats, -${glsl(seatSpacing)}, uDriver), occupant(atSeats, ${glsl(seatSpacing)}, 0.0));
     float clear = mix(1.0, smoothstep(-0.006, 0.006, seats), isCrossed);
     return vec3(0.34, 0.2, 0.21) * daylight * clear + vec3(0.012, 0.01, 0.013);
   }
@@ -128,6 +134,11 @@ const surfaceGlsl = /* glsl */ `
   totalEmissiveRadiance += lensGlow;
 `
 
+const corollaSkin: Skin = {
+  name: 'corolla', roughness: 0.34, metalness: 0.42, surfaceGlsl,
+  cabinGlsl: createCabinGlsl({ halfWidth: 0.62, front: 0.62, rear: -1.5, glassFrom: 0.985, glassTo: 1.285, pillar: -0.36, seatRow: 0.02, seatSpacing: 0.36, rise: 0 }),
+}
+
 const softenedGlintGlsl = /* glsl */ `
   reflectedLight.directSpecular /= 1.0 + luminance(reflectedLight.directSpecular) / uBrightestGlint;
 `
@@ -142,8 +153,9 @@ const liveReflectionGlsl = /* glsl */ `
   outgoingLight += surroundings * shine * (0.07 + 0.75 * glancing + 0.1 * glass);
 `
 
-export function createCarPaint(colour: string, surroundings: CubeTexture, lights: CarLights) {
-  const paint = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.34, metalness: 0.42 })
+export function createCarPaint(colour: string, surroundings: CubeTexture, lights: CarLights, { name, cabinGlsl, surfaceGlsl, roughness, metalness }: Skin = corollaSkin) {
+  const paint = new MeshStandardMaterial({ color: new Color(colour), roughness, metalness })
+  paint.customProgramCacheKey = () => name
   paint.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, lights, { uSurroundings: { value: surroundings }, uBrightestGlint: brightestCarGlint })
     shader.vertexShader = shader.vertexShader

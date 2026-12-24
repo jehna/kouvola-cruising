@@ -3,7 +3,7 @@ import { toWorld, type MapPoint } from '../kouvola/map'
 
 export type Tripod = { at: MapPoint; height: number }
 
-export function createTracksideCamera(camera: PerspectiveCamera, tripods: readonly Tripod[]) {
+export function createTracksideCamera(camera: PerspectiveCamera, tripods: readonly Tripod[], aimHeight: number) {
   const places = tripods.map(({ at, height }) => toWorld(at, height))
   const aim = new Vector3()
   let chosen = places[0]
@@ -16,7 +16,7 @@ export function createTracksideCamera(camera: PerspectiveCamera, tripods: readon
       chosen = nearest
       heldFor = 0
     }
-    aim.copy(car).setY(car.y + 0.9)
+    aim.copy(car).setY(car.y + aimHeight)
     camera.position.copy(chosen)
     camera.lookAt(aim)
     camera.fov = Math.min(62, Math.max(24, 640 / (chosen.distanceTo(car) + 5)))

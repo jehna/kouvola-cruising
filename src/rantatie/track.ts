@@ -6,5 +6,5 @@ import { createWorld } from './world'
 export async function loadTrack(): Promise<Track> {
   const land = await loadLand()
   const course = createRantatieCourse(land)
-  return { course, createWorld: (renderer) => createWorld(renderer, land, course.checkpoints) }
+  return { course, createWorld: (renderer, vehicle) => createWorld(renderer, vehicle, land, course.checkpoints) }
 }

@@ -1,4 +1,3 @@
-import { carHalfWidth } from '../car/driving'
 import { checkpointRadius, nearestOffset, type Checkpoint, type Wall } from '../kouvola/map'
 import type { Course, MedalLimits } from './course'
 
@@ -14,20 +13,20 @@ export type Race =
   | ({ phase: 'racing' } & Progress)
   | ({ phase: 'finished' } & Progress)
 
-export type Movement = { from: Wall; to: Wall }
+export type Movement = { from: Wall; to: Wall; halfWidth: number }
 
 export const inMenu: Race = { phase: 'menu' }
 export const onStartingGrid: Race = { phase: 'countdown', remaining: countdownSeconds }
 
 const hitboxScale = 2.5
 
-function clearance(car: Wall, { at, alsoAt = at }: Checkpoint) {
+function clearance(car: Wall, halfWidth: number, { at, alsoAt = at }: Checkpoint) {
   const distance = Math.min(...[at, alsoAt].map((place) => Math.hypot(...nearestOffset(place, car))))
-  return distance - carHalfWidth - checkpointRadius * hitboxScale
+  return distance - halfWidth - checkpointRadius * hitboxScale
 }
 
-function reachingMoment({ from, to }: Movement, checkpoint: Checkpoint) {
-  const [before, after] = [clearance(from, checkpoint), clearance(to, checkpoint)]
+function reachingMoment({ from, to, halfWidth }: Movement, checkpoint: Checkpoint) {
+  const [before, after] = [clearance(from, halfWidth, checkpoint), clearance(to, halfWidth, checkpoint)]
   if (after > 0) return null
   return before <= 0 ? 0 : before / (before - after)
 }

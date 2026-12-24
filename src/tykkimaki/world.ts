@@ -4,8 +4,8 @@ import { markAsFineDetail } from '../atmosphere/fineDetail'
 import { lightDirection } from '../atmosphere/keyLight'
 import { createHeadlights, createLightsAround } from '../atmosphere/lights'
 import { createSky } from '../atmosphere/sky'
-import { createCorolla } from '../car/corolla'
 import type { Surroundings } from '../car/driving'
+import type { Vehicle } from '../car/vehicle'
 import { createParkedFleet } from '../car/parkedFleet'
 import type { FrameMoment, World } from '../game'
 import { toWorld, type Checkpoint, type MapPoint } from '../kouvola/map'
@@ -64,16 +64,16 @@ function createRoadMirror(ground: Group) {
   return { target, uniforms, render: createMirrorRenderer(ground, target, uniforms.uRoadMirrorMatrix.value) }
 }
 
-export function createWorld(renderer: WebGLRenderer, land: Land, checkpoints: readonly Checkpoint[]): World {
+export function createWorld(renderer: WebGLRenderer, vehicle: Vehicle, land: Land, checkpoints: readonly Checkpoint[]): World {
   const scene = new Scene()
   const reflections = createCarReflections(renderer)
-  const playerCar = createCorolla('#0fa3ae', reflections.texture, 'hero')
+  const playerCar = vehicle.build(reflections.texture)
   createHeadlights(playerCar, augustEvening.headlights)
   const puddleDepthAt = (at: MapPoint) => (land.pavingAt(at) === 'asphalt' ? patternPuddleAt(at) : 0)
   const lampPosts = lampSpots(land).map(({ head }) => head)
   const lampHeads = [...lampPosts.map((head) => toWorld(head, land.surfaceHeightAt(head) + lampHeight - 0.3)), ...floodlights(land)]
-  const carParticles = createCarParticles({ lampPosts, steamVents: [], puddleDepthAt })
-  const skidMarks = createSkidMarks(land.surfaceHeightAt)
+  const carParticles = createCarParticles({ lampPosts, steamVents: [], puddleDepthAt }, vehicle)
+  const skidMarks = createSkidMarks(land.surfaceHeightAt, vehicle)
   const checkpointMarkers = createCheckpointMarkers(checkpoints, land.surfaceHeightAt)
   const forest = createForest(land, renderer, '#a99f92')
   const undergrowth = createUndergrowth(land, roadAndLap)

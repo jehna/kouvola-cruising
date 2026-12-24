@@ -6,10 +6,10 @@ import type { SoundSettings } from './audio/soundSettings'
 import { createAutopilot, parkedOn, startOf, type Style } from './car/autopilot'
 import { createCarPose } from './car/carPose'
 import { createChaseCamera } from './car/chaseCamera'
-import type { Corolla } from './car/corolla'
 import { createDrivetrain } from './car/drivetrain'
 import { carSpine, drive, impactBetween, type CarState, type Controls, type Surroundings } from './car/driving'
 import { createTracksideCamera } from './car/trackside'
+import type { CarModel, Vehicle } from './car/vehicle'
 import { createPlayer } from './controls'
 import type { GameController } from './gameController'
 import type { MapPoint } from './kouvola/map'
@@ -27,7 +27,7 @@ export type FrameMoment = { camera: PerspectiveCamera; seconds: number; race: Ra
 
 export type World = {
   scene: Scene
-  playerCar: Corolla
+  playerCar: CarModel
   carParticles: ReturnType<typeof createCarParticles>
   skidMarks: ReturnType<typeof createSkidMarks>
   checkpointMarkers: ReturnType<typeof createCheckpointMarkers>
@@ -39,18 +39,19 @@ export type World = {
   resizeMirror: (width: number, height: number) => void
 }
 
-export function playCourse(renderer: WebGLRenderer, course: Course, world: World, soundSettings: SoundSettings, controller: GameController) {
+export function playCourse(renderer: WebGLRenderer, course: Course, world: World, vehicle: Vehicle, soundSettings: SoundSettings, controller: GameController) {
+  const { handling, viewpoint } = vehicle
   const pipeline = createRenderPipeline(renderer, course.atmosphere)
   const levels = createRenderLevels()
-  const chase = createChaseCamera(course.viewDistance)
-  const filmFromTrackside = createTracksideCamera(chase.camera, course.tripods)
-  const poseCar = createCarPose(world.playerCar, world.groundHeightAt)
+  const chase = createChaseCamera(viewpoint, course.viewDistance)
+  const filmFromTrackside = createTracksideCamera(chase.camera, course.tripods, viewpoint.showcaseHeight)
+  const poseCar = createCarPose(world.playerCar, vehicle, world.groundHeightAt)
   const { checkpoints, laps, route } = course
   const hud = createHud(course)
 
-  const audio = createGameAudio(checkpoints.length, soundSettings)
+  const audio = createGameAudio(checkpoints.length, soundSettings, vehicle)
   controller.onPress(audio.wake)
-  const runEngine = createDrivetrain()
+  const runEngine = createDrivetrain(vehicle)
 
   const waitingAtTheLine: Controls = { throttle: 0, steer: 0, handbrake: true }
   let race: Race = inMenu
@@ -102,10 +103,10 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
 
   function simulate(controls: Controls, dt: number) {
     const previous = car
-    car = drive(car, controls, dt, world.surroundings)
+    car = drive(car, controls, dt, world.surroundings, handling)
     strongestImpact = Math.max(strongestImpact, impactBetween(previous, car))
     const wasRacing = race.phase === 'racing'
-    race = advanceRace(race, { from: carSpine(previous), to: carSpine(car) }, dt, course)
+    race = advanceRace(race, { from: carSpine(previous, handling), to: carSpine(car, handling), halfWidth: handling.halfWidth }, dt, course)
     if (wasRacing && race.phase === 'finished') finishRace()
   }
 

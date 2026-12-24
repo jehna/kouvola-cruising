@@ -2,6 +2,7 @@ import { Color, Group, Vector3 } from 'three'
 import type { CarState, Controls } from '../car/driving'
 import { wheelPlaces } from '../car/wheelPlaces'
 import type { EngineState } from '../car/drivetrain'
+import type { Tailpipe, Vehicle } from '../car/vehicle'
 import { toWorld, type MapPoint } from '../kouvola/map'
 import { createParticlePool, type Puff } from './particlePool'
 
@@ -55,14 +56,14 @@ const splashSheet = (frame: Frame, wheel: MapPoint, side: number, speed: number)
 
 const exhaustDensityAt = (speed: number) => Math.min(1, Math.max(0, (15 - speed) / 8))
 
-const exhaustPuff = (frame: Frame, throttle: number, density: number): Puff => ({
-  position: frame.worldAt(-2.12, -0.48, 0.2),
+const exhaustPuff = (frame: Frame, { at: [forward, left, up], smoke }: Tailpipe, throttle: number, density: number): Puff => ({
+  position: frame.worldAt(forward, left, up),
   velocity: frame.velocity.clone().multiplyScalar(0.55).add(new Vector3(around(0.15), 0.12, around(0.15))),
-  colour: litColour(0.9, frame.place(-2, 0)), opacity: (0.09 + 0.1 * throttle) * density, size: 0.1, growth: 0.75, life: 0.6 + Math.random() * 0.6, lift: 0.35, drag: 1.2,
+  colour: litColour(smoke.whiteness, frame.place(forward, 0)), opacity: (smoke.idling + smoke.working * throttle) * density, size: 0.1, growth: 0.75, life: 0.6 + Math.random() * 0.6, lift: 0.35, drag: 1.2,
 })
 
-const backfireFlame = (frame: Frame): Puff => ({
-  position: frame.worldAt(-2.16 - Math.random() * 0.22, -0.48 + around(0.03), 0.2 + around(0.03)),
+const backfireFlame = (frame: Frame, { at: [forward, left, up] }: Tailpipe): Puff => ({
+  position: frame.worldAt(forward - 0.04 - Math.random() * 0.22, left + around(0.03), up + around(0.03)),
   velocity: frame.velocity.clone(), colour: new Color(9, 3.2, 0.7), opacity: 0.9, size: 0.1 + Math.random() * 0.11, growth: 0.9, life: 0.07 + Math.random() * 0.08, lift: 0, drag: 0,
 })
 
@@ -72,7 +73,7 @@ const manholeSteam = (at: MapPoint): Puff => ({
   colour: litColour(1.5, at), opacity: 0.085, size: 0.35, growth: 0.62, life: 3 + Math.random() * 2, lift: 0.03, drag: 0.25,
 })
 
-export function createCarParticles({ lampPosts, steamVents, puddleDepthAt }: ParticlePlace) {
+export function createCarParticles({ lampPosts, steamVents, puddleDepthAt }: ParticlePlace, { stance, tailpipe }: Vehicle) {
   glowingPosts = lampPosts
   const pool = createParticlePool(1800)
   const [exhaust, steam] = [createEmitter(), createEmitter()]
@@ -83,7 +84,7 @@ export function createCarParticles({ lampPosts, steamVents, puddleDepthAt }: Par
   const emitFrom = (car: CarState, controls: Controls, { pops }: EngineState, height: number, dt: number) => {
     const frame = carFrame(car, height)
     const speed = Math.hypot(car.forwardSpeed, car.sidewaysSpeed)
-    const { front, rear } = wheelPlaces(car)
+    const { front, rear } = wheelPlaces(car, stance)
     ;[...front, ...rear].forEach((wheel, i) => {
       const depth = puddleDepthAt(wheel)
       if (depth < 0.25 || speed < 1.5) return
@@ -92,8 +93,8 @@ export function createCarParticles({ lampPosts, steamVents, puddleDepthAt }: Par
       splashes[i].sheet(Math.min(60, speed * 4) * depth, dt, () => pool.spawn(splashSheet(frame, wheel, side, speed)))
     })
     const density = exhaustDensityAt(speed)
-    if (density > 0) exhaust(14 + 26 * Math.max(0, controls.throttle), dt, () => pool.spawn(exhaustPuff(frame, Math.max(0, controls.throttle), density)))
-    for (let i = 0; i < pops * 14; i++) pool.spawn(backfireFlame(frame))
+    if (density > 0) exhaust(14 + 26 * Math.max(0, controls.throttle), dt, () => pool.spawn(exhaustPuff(frame, tailpipe, Math.max(0, controls.throttle), density)))
+    for (let i = 0; i < pops * 14; i++) pool.spawn(backfireFlame(frame, tailpipe))
     steam(steamVents.length * 5, dt, () => pool.spawn(manholeSteam(steamVents[Math.floor(Math.random() * steamVents.length)])))
     pool.advance(dt)
   }

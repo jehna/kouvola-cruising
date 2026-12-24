@@ -1,5 +1,6 @@
 import type { EngineState } from '../car/drivetrain'
 import { rearSlide, type CarState } from '../car/driving'
+import type { Vehicle } from '../car/vehicle'
 import engineProcessorUrl from './engineProcessor.ts?worker&url'
 import { createOneShots, noiseBuffer, streetEcho } from './oneShots'
 
@@ -32,7 +33,7 @@ function tyreSqueal(context: BaseAudioContext, noise: AudioBuffer, output: Audio
   return { level, voices }
 }
 
-export async function createSoundscape(context: BaseAudioContext, speakers: AudioNode) {
+export async function createSoundscape(context: BaseAudioContext, speakers: AudioNode, { engineVoice, handling }: Vehicle) {
   await context.audioWorklet.addModule(engineProcessorUrl)
   const master = new DynamicsCompressorNode(context, { threshold: -14, ratio: 4, attack: 0.004, release: 0.18 })
   master.connect(new GainNode(context, { gain: 0.7 })).connect(speakers)
@@ -43,7 +44,7 @@ export async function createSoundscape(context: BaseAudioContext, speakers: Audi
   carBus.connect(echo).connect(echoLevel).connect(master)
 
   const noise = noiseBuffer(context, 3)
-  const engine = new AudioWorkletNode(context, 'engine', { numberOfInputs: 0, outputChannelCount: [2] })
+  const engine = new AudioWorkletNode(context, 'engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: engineVoice })
   const engineLevel = new GainNode(context, { gain: 0.95 })
   engine.connect(new BiquadFilterNode(context, { type: 'highpass', frequency: 42, Q: 0.6 })).connect(engineLevel).connect(carBus)
   const spray = filteredNoise(context, noise, carBus, { type: 'bandpass', frequency: 2600, Q: 0.45 })
@@ -64,7 +65,7 @@ export async function createSoundscape(context: BaseAudioContext, speakers: Audi
 
   const follow = (car: CarState, { rpm, load }: EngineState, listenerDistance: number, puddleDepth: number) => {
     const speed = Math.hypot(car.forwardSpeed, car.sidewaysSpeed)
-    const slide = clamp01((Math.abs(rearSlide(car)) - 1.4) / 6) * clamp01(speed / 5)
+    const slide = clamp01((Math.abs(rearSlide(car, handling)) - 1.4) / 6) * clamp01(speed / 5)
     glide(engine.parameters.get('rpm')!, rpm, 0.012)
     glide(engine.parameters.get('load')!, load, 0.02)
     glide(carBus.gain, 1 / (1 + Math.max(0, listenerDistance - 6) / 9), 0.1)

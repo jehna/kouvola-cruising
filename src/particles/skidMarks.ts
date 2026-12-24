@@ -1,16 +1,17 @@
 import { BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three'
 import { rearSlide, type CarState, type Controls } from '../car/driving'
 import { wheelPlaces } from '../car/wheelPlaces'
+import type { Vehicle } from '../car/vehicle'
 import type { MapPoint } from '../kouvola/map'
 
 const capacity = 2400
-const halfWidth = 0.095
 const shortestSegment = 0.16
 const visibleSeconds = 14
 
 type Trail = { at: MapPoint; edges: [MapPoint, MapPoint]; strength: number }
 
-export function createSkidMarks(groundHeightAt: (point: MapPoint) => number) {
+export function createSkidMarks(groundHeightAt: (point: MapPoint) => number, { stance, handling }: Vehicle) {
+  const halfWidth = stance.tyreWidth / 2
   const geometry = new BufferGeometry()
   const attribute = (name: string, itemSize: number) => {
     const values = new Float32BufferAttribute(new Float32Array(capacity * 4 * itemSize), itemSize).setUsage(DynamicDrawUsage)
@@ -68,14 +69,14 @@ export function createSkidMarks(groundHeightAt: (point: MapPoint) => number) {
 
   const mark = (car: CarState, controls: Controls, seconds: number) => {
     uniforms.uSeconds.value = seconds
-    const { front, rear } = wheelPlaces(car)
+    const { front, rear } = wheelPlaces(car, stance)
     const [cos, sin] = [Math.cos(car.heading), Math.sin(car.heading)]
     const travel: MapPoint = [cos * car.forwardSpeed - sin * car.sidewaysSpeed + cos * 0.01, sin * car.forwardSpeed + cos * car.sidewaysSpeed + sin * 0.01]
     const speed = Math.hypot(car.forwardSpeed, car.sidewaysSpeed)
     const lockedRear = controls.handbrake && speed > 2 ? 0.75 : 0
-    const rearStrength = Math.min(1, Math.max(lockedRear, (Math.abs(rearSlide(car)) - 1.5) / 3))
+    const rearStrength = Math.min(1, Math.max(lockedRear, (Math.abs(rearSlide(car, handling)) - 1.5) / 3))
     const isBrakingHard = controls.throttle * car.forwardSpeed < -5
-    const isSpinning = controls.throttle > 0.8 && car.forwardSpeed > 0.2 && car.forwardSpeed < 5
+    const isSpinning = handling.spinsAtLaunch && controls.throttle > 0.8 && car.forwardSpeed > 0.2 && car.forwardSpeed < 5
     const frontStrength = Math.max(isSpinning ? 0.7 : 0, isBrakingHard ? 0.4 : 0, rearStrength > 0.3 ? rearStrength * 0.55 : 0)
     rear.forEach((at, i) => followWheel(`rear${i}`, at, travel, rearStrength, seconds))
     front.forEach((at, i) => followWheel(`front${i}`, at, travel, frontStrength, seconds))

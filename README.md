@@ -3,14 +3,15 @@
 # Kouvola Cruising
 > Late 90s small-town cruising in your browser
 
-Drive a tuned teal Corolla around real places in Kouvola, Finland. The roads,
-terrain and buildings are modelled after maps and photos of the real ones, and
-the whole game runs in the browser with nothing to install.
+Drive a tuned teal Corolla, a Daihatsu sedan or an army lorry around real
+places in Kouvola, Finland. The roads, terrain and buildings are modelled after
+maps and photos of the real ones, and the whole game runs in the browser with
+nothing to install.
 
 ## Getting started
 
-Open https://kouvolacruising.jesse.games/, pick a track and press Enter, A on an
-Xbox controller, or tap the start button.
+Open https://kouvolacruising.jesse.games/, pick a track and a car, and press
+Enter, A on an Xbox controller, or tap the start button.
 
 | Key | Xbox controller | Action |
 | --- | --- | --- |
@@ -74,6 +75,10 @@ Every push to `main` builds the game and publishes it to GitHub Pages. See
   * **Assa**: three laps around Kouvola railway station on a summer night
   * **Rantatie**: a riverside road along the Kymijoki under a full moon
   * **Tykkimäki**: from the amusement park gate to two laps of the raceway
+* Three cars, each with its own handling, sound, medals and personal bests:
+  * **Corolla**: a tuned Toyota Corolla 1.6 GLi
+  * **Charade**: a four-door Daihatsu Charade 1.3i sedan
+  * **Sisu SK 181**: an army lorry with four-wheel drive
 * Medals, split times and personal bests, saved in your browser
 * Wet asphalt with live reflections, passing trains and roadside life
 * Engine, tyre and road sounds synthesised on the fly

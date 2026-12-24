@@ -4,8 +4,8 @@ import { markAsFineDetail } from '../atmosphere/fineDetail'
 import { lightDirection } from '../atmosphere/keyLight'
 import { createHeadlights, createLightsAround } from '../atmosphere/lights'
 import { createSky } from '../atmosphere/sky'
-import { createCorolla } from '../car/corolla'
 import type { Surroundings } from '../car/driving'
+import type { Vehicle } from '../car/vehicle'
 import type { FrameMoment, World } from '../game'
 import { toWorld, type Checkpoint, type MapPoint } from '../kouvola/map'
 import { mergeByMaterial } from '../kouvola/mergeByMaterial'
@@ -71,18 +71,18 @@ function lightBySky(renderer: WebGLRenderer, scene: Scene) {
   scene.fog = new FogExp2(new Color(moonlitNight.fog.colour), moonlitNight.fog.density)
 }
 
-export function createWorld(renderer: WebGLRenderer, land: Land, checkpoints: readonly Checkpoint[]): World {
+export function createWorld(renderer: WebGLRenderer, vehicle: Vehicle, land: Land, checkpoints: readonly Checkpoint[]): World {
   const scene = new Scene()
   const reflections = createCarReflections(renderer)
-  const playerCar = createCorolla('#0fa3ae', reflections.texture, 'hero')
+  const playerCar = vehicle.build(reflections.texture)
   createHeadlights(playerCar, moonlitNight.headlights)
   const roadPuddleDepthAt = createPuddleProbe(land)
   const puddleDepthAt = (at: MapPoint) => (land.junctionProbe.coverAt(at) === 1 ? 0 : roadPuddleDepthAt(at))
   const groundHeightAt = (at: MapPoint) => land.surfaceHeightAt(at) + pavingHeightAt(land, at)
   const lampPosts = lampSpots(land).map(({ head }) => head)
   const lampHeads = lampPosts.map((head) => toWorld(head, land.surfaceHeightAt(head) + lampHeight))
-  const carParticles = createCarParticles({ lampPosts, steamVents: [], puddleDepthAt })
-  const skidMarks = createSkidMarks(groundHeightAt)
+  const carParticles = createCarParticles({ lampPosts, steamVents: [], puddleDepthAt }, vehicle)
+  const skidMarks = createSkidMarks(groundHeightAt, vehicle)
   const checkpointMarkers = createCheckpointMarkers(checkpoints, land.surfaceHeightAt)
   const river = createRiver()
   const mist = createRiverMist(land)

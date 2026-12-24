@@ -1,12 +1,14 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { isLightScene } from '../atmosphere/sceneDetail'
 
-type Outline = { front: number; rear: number; halfWidth: number; squareness: number }
-type Point = readonly [number, number, number]
+export type Outline = { front: number; rear: number; halfWidth: number; squareness: number }
+export type Point = readonly [number, number, number]
 
 export const wheelbaseHalf = 1.2325
 export const wheelRadius = 0.3
-const archRadius = 0.345
+
+export type Arches = { wheelbaseHalf: number; wheelRadius: number; radius: number }
+const corollaArches: Arches = { wheelbaseHalf, wheelRadius, radius: 0.345 }
 
 export type Detail = 'hero' | 'parked'
 const fullMesh = {
@@ -20,18 +22,18 @@ const lightMesh: typeof fullMesh = {
 export const meshDetail = isLightScene ? lightMesh : fullMesh
 type MeshDetail = (typeof meshDetail)[Detail]
 
-const smoothstep = (from: number, to: number, x: number) => {
+export const smoothstep = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)))
   return t * t * (3 - 2 * t)
 }
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const signedPower = (x: number, power: number) => Math.sign(x) * Math.abs(x) ** power
 
-function evenlySpacedAngles(squareness: number, ringPoints: number) {
+export function evenlySpacedAngles(squareness: number, ringPoints: number, [halfLength, halfWidth] = [2.05, 0.84]) {
   const samples = 20000
   const at = (i: number) => {
     const angle = (i / samples) * Math.PI * 2
-    return [2.05 * signedPower(Math.cos(angle), 2 / squareness), 0.84 * signedPower(Math.sin(angle), 2 / squareness)]
+    return [halfLength * signedPower(Math.cos(angle), 2 / squareness), halfWidth * signedPower(Math.sin(angle), 2 / squareness)]
   }
   const lengths = [0]
   for (let i = 1; i <= samples; i++) {
@@ -48,7 +50,7 @@ function evenlySpacedAngles(squareness: number, ringPoints: number) {
   return angles
 }
 
-function planPoint({ front, rear, halfWidth, squareness }: Outline, angle: number) {
+export function planPoint({ front, rear, halfWidth, squareness }: Outline, angle: number) {
   const centre = (front + rear) / 2
   return [centre + ((front - rear) / 2) * signedPower(Math.cos(angle), 2 / squareness), halfWidth * signedPower(Math.sin(angle), 2 / squareness)] as const
 }
@@ -121,7 +123,7 @@ function cabinRings(angles: number[], { pillars: pillarRings, roof: roofRings }:
   return [...pillars, ...roof]
 }
 
-function snapToWheelArch([x, y, z]: Point, archSnap: number): Point {
+function snapToWheelArch([x, y, z]: Point, archSnap: number, { wheelbaseHalf, wheelRadius, radius: archRadius }: Arches): Point {
   if (Math.abs(z) < 0.6) return [x, y, z]
   const axle = Math.sign(x) * wheelbaseHalf
   const distance = Math.hypot(x - axle, y - wheelRadius)
@@ -133,18 +135,20 @@ function snapToWheelArch([x, y, z]: Point, archSnap: number): Point {
   return [x, y, z + (distance >= archRadius ? flare : 0)]
 }
 
-const isInsideArch = ([x, y, z]: Point) =>
+const isInsideArch = ([x, y, z]: Point, { wheelbaseHalf, wheelRadius, radius: archRadius }: Arches) =>
   Math.abs(z) > 0.6 && Math.hypot(x - Math.sign(x) * wheelbaseHalf, y - wheelRadius) < archRadius - 0.001
 
-function shell(rings: Point[][], part: number, { ringPoints, archSnap }: MeshDetail) {
-  const points = rings.flat().map((point) => snapToWheelArch(point, archSnap))
+type ShellDetail = { ringPoints: number; archSnap: number }
+
+export function shell(rings: Point[][], part: number, { ringPoints, archSnap }: ShellDetail, arches: Arches = corollaArches) {
+  const points = rings.flat().map((point) => snapToWheelArch(point, archSnap, arches))
   const indices: number[] = []
   for (let ring = 0; ring < rings.length - 1; ring++) {
     for (let i = 0; i < ringPoints; i++) {
       const next = (i + 1) % ringPoints
       const [a, b, c, d] = [ring * ringPoints + i, ring * ringPoints + next, (ring + 1) * ringPoints + next, (ring + 1) * ringPoints + i]
       for (const triangle of [[a, d, b], [b, d, c]]) {
-        if (!triangle.some((index) => isInsideArch(points[index]))) indices.push(...triangle)
+        if (!triangle.some((index) => isInsideArch(points[index], arches))) indices.push(...triangle)
       }
     }
   }

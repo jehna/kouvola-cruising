@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>Kouvola Cruising</title>
-    <meta name="description" content="Pikku-Corollalla Kouvolan kesäyössä: Assa, Rantatie ja Tykkimäki. Pelaa suoraan selaimessa." />
+    <meta name="description" content="Pikku-Corollalla, Charadella tai Sisulla Kouvolan kesäyössä: Assa, Rantatie ja Tykkimäki. Pelaa suoraan selaimessa." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fi_FI" />
     <meta property="og:url" content="https://kouvolacruising.jesse.games/" />
     <meta property="og:title" content="Kouvola Cruising" />
-    <meta property="og:description" content="Pikku-Corollalla Kouvolan kesäyössä: Assa, Rantatie ja Tykkimäki. Pelaa suoraan selaimessa." />
+    <meta property="og:description" content="Pikku-Corollalla, Charadella tai Sisulla Kouvolan kesäyössä: Assa, Rantatie ja Tykkimäki. Pelaa suoraan selaimessa." />
     <meta property="og:image" content="https://kouvolacruising.jesse.games/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -49,12 +49,17 @@
       [data-controller] #hud :is(a, button, input):focus { outline: 3px solid #fff; outline-offset: 3px; }
       #tracks { display: grid; gap: 8px; }
       #tracks a { display: grid; grid-template: "picture title" 1fr "picture place" 1fr / 128px 1fr; column-gap: 18px; color: #fff; text-decoration: none; background: #ffffff12; outline: 2px solid transparent; transition: background 0.15s; }
-      #tracks a:hover { background: #ffffff2b; }
-      #tracks a:focus-visible { outline-color: #fff; }
-      #tracks a[aria-current] { background: var(--amber); color: var(--ink); text-shadow: none; }
       #tracks img { grid-area: picture; width: 128px; height: 72px; object-fit: cover; background: #ffffff1a; }
       #tracks strong { grid-area: title; align-self: end; font: 400 22px/1.2 "Archivo Black", sans-serif; }
       #tracks span { grid-area: place; font-size: 15px; }
+      #cars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      #cars a { display: grid; grid-template-rows: auto auto 1fr; padding-bottom: 8px; color: #fff; text-decoration: none; background: #ffffff12; outline: 2px solid transparent; transition: background 0.15s; }
+      :is(#tracks, #cars) a:hover { background: #ffffff2b; }
+      :is(#tracks, #cars) a:focus-visible { outline-color: #fff; }
+      :is(#tracks, #cars) a[aria-current] { background: var(--amber); color: var(--ink); text-shadow: none; }
+      #cars img { width: 100%; height: auto; aspect-ratio: 2; object-fit: cover; background: #ffffff1a; }
+      #cars strong { padding: 7px 10px 0; font: 400 16px/1.2 "Archivo Black", sans-serif; }
+      #cars span { padding: 1px 10px 0; font-size: 13px; line-height: 1.3; }
       #go { display: grid; gap: 10px; justify-items: start; }
       #hud button:disabled { background: #ffffff3d; color: #fff; cursor: progress; }
       #to-beat { font-size: 14px; font-variant-numeric: tabular-nums; min-height: 1.45em; }
@@ -70,6 +75,17 @@
       #menu small, #results small { display: block; font-size: 13px; opacity: 0.85; }
       #results small { margin-top: 16px; }
       #menu #credits { margin-top: 4px; font-size: 12px; opacity: 0.6; }
+      @media (max-height: 800px) and (min-width: 641px) {
+        #menu { gap: 10px; padding-block: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-bottom)); }
+        #tracks { grid-template-columns: repeat(3, 1fr); }
+        #tracks a { grid-template: auto auto 1fr / 1fr; padding-bottom: 6px; }
+        #tracks :is(img, strong, span) { grid-area: auto; }
+        #tracks img { width: 100%; height: auto; }
+        :is(#tracks, #cars) img { aspect-ratio: 2.7; }
+        :is(#tracks, #cars) strong { padding: 5px 10px 0; font-size: 16px; }
+        :is(#tracks, #cars) span { padding: 0 10px; font-size: 13px; line-height: 1.3; }
+      }
+      @media (max-width: 640px) { #cars strong { padding-inline: 8px; font-size: 14px; } #cars span { padding-inline: 8px; font-size: 12px; } }
       @media (max-width: 640px) { #menu, #story, #mobile-warning { padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); background: #0c0a16d9; } #sounds label { grid-template-columns: 120px 1fr 48px; } }
       #racing { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
       #failure { position: absolute; z-index: 1; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; font-size: 18px; pointer-events: auto; background: #0c0a16d9; }
@@ -125,12 +141,14 @@
       @media (max-height: 360px) { #pedals { grid-template-rows: 44px 92px; } #steering { height: 92px; } }
       @media (max-width: 640px) and (orientation: portrait) { [data-touch] #speed { left: 14px; bottom: calc(clamp(12px, 20vh - 70px, 110px) + 128px); transform: none; } }
       @media (min-width: 740px) and (min-height: 600px) { #touch-controls { --pedal: 108px; } #steering { width: 260px; } [data-touch] #minimap { width: 232px; height: 100px; } }
-      @media (max-height: 500px) {
-        #mobile-warning > img { align-self: start; width: auto; height: 34vh; }
+      @media (max-height: 500px) and (max-width: 640px) {
         #tracks a { grid-template-columns: 85px 1fr; }
         #tracks img { width: 85px; height: 48px; }
         #tracks strong { font-size: 17px; }
         #tracks span { font-size: 13px; }
+      }
+      @media (max-height: 500px) {
+        #mobile-warning > img { align-self: start; width: auto; height: 34vh; }
         #results { padding-block: 16px calc(16px + env(safe-area-inset-bottom)); }
         #total { font-size: 48px; }
         #medal { font-size: 36px; }
@@ -154,6 +172,7 @@
       <section id="menu" hidden>
         <h1>Kouvola Cruising</h1>
         <nav id="tracks" aria-label="Rata"></nav>
+        <nav id="cars" aria-label="Auto"></nav>
         <div id="go">
           <button data-start id="start" disabled>Ladataan rataa…</button>
           <div id="to-beat"></div>

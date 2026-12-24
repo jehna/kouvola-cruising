@@ -1,8 +1,9 @@
 import type { WebGLRenderer } from 'three'
+import type { Vehicle } from './car/vehicle'
 import type { World } from './game'
 import type { Course } from './race/course'
 
-export type Track = { course: Course; createWorld: (renderer: WebGLRenderer) => World }
+export type Track = { course: Course; createWorld: (renderer: WebGLRenderer, vehicle: Vehicle) => World }
 
 const catalogue = {
   assa: {
@@ -19,10 +20,9 @@ const catalogue = {
   },
 }
 
-type TrackName = keyof typeof catalogue
-const firstTrack: TrackName = 'assa'
+export type TrackName = keyof typeof catalogue
 
-export const tracks = (Object.keys(catalogue) as TrackName[]).map((name) => ({ name, address: name === firstTrack ? './' : `./?rata=${name}`, ...catalogue[name] }))
+export const tracks = (Object.keys(catalogue) as TrackName[]).map((name) => ({ name, ...catalogue[name] }))
 export type TrackEntry = (typeof tracks)[number]
 
 const requested = new URLSearchParams(location.search).get('rata')
