@@ -3,7 +3,6 @@ import { chosenCar } from './cars'
 import { createGameController } from './gameController'
 import { presentCars } from './menu/carMenu'
 import { operateMenusWith } from './menu/controllerMenu'
-import { isOnMobile, visitorTriesAnyway } from './menu/mobileWarning'
 import { showFailure } from './menu/failure'
 import { presentSoundControls } from './menu/soundControls'
 import { offerStory } from './menu/story'
@@ -15,7 +14,6 @@ const controller = createGameController()
 followInputMethod(controller)
 offerStory()
 operateMenusWith(controller)
-if (isOnMobile()) await visitorTriesAnyway()
 
 const soundSettings = createSoundSettings()
 presentTracks()

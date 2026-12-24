@@ -1,6 +1,5 @@
 import type { Controls } from './car/driving'
 import type { GameController } from './gameController'
-import { isOnMobile } from './menu/mobileWarning'
 
 type Pedal = 'throttle' | 'brake' | 'handbrake'
 
@@ -11,9 +10,11 @@ const releases = ['pointerup', 'pointercancel', 'lostpointercapture'] as const
 
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x))
 
+const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches
+
 export function followInputMethod(controller: GameController) {
   const showTouchControls = (isTouching: boolean) => document.getElementById('hud')!.toggleAttribute('data-touch', isTouching)
-  showTouchControls(isOnMobile())
+  showTouchControls(isTouchDevice())
   window.addEventListener('pointerdown', ({ pointerType }) => { if (pointerType === 'touch') showTouchControls(true) }, { capture: true })
   window.addEventListener('keydown', ({ code }) => { if (keysOfDesktopPlay.test(code)) showTouchControls(false) }, { capture: true })
   controller.onPress(() => showTouchControls(false))
