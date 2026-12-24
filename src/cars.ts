@@ -6,7 +6,7 @@ const catalogue = {
     load: async (): Promise<{ vehicle: Vehicle }> => import('./car/vehicles/corolla'),
   },
   charade: {
-    title: 'Charade', description: 'Daihatsu 1.3i sedan',
+    title: 'Charade', description: '”Taikaratsu”, Daihatsu 1.3i',
     load: async (): Promise<{ vehicle: Vehicle }> => import('./car/vehicles/charade'),
   },
   sisu: {
