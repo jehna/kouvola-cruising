@@ -9,6 +9,7 @@ type RouteFile = {
   pathEnd: number
   junction: JunctionPlan
   closure: [MapPoint, MapPoint]
+  wallBehindClosure: MapPoint[]
   railway: { north: MapPoint[]; south: MapPoint[] }
   grid: TerrainPlan
   road: [east: number, north: number, height: number][]
@@ -137,7 +138,7 @@ export async function loadLand() {
   })
 
   return {
-    grid, trees, buildings: route.buildings, sideRoads: route.sideRoads, sideRoadAt, roadPoints, length: (road.length - 1) * spacing, finish: route.finish, pathEnd: route.pathEnd, railway: route.railway, closure: route.closure, junction: route.junction, junctionProbe,
+    grid, trees, buildings: route.buildings, sideRoads: route.sideRoads, sideRoadAt, roadPoints, length: (road.length - 1) * spacing, finish: route.finish, pathEnd: route.pathEnd, railway: route.railway, closure: route.closure, wallBehindClosure: route.wallBehindClosure, junction: route.junction, junctionProbe,
     wildHeightAt, roughRoadDistanceAt, shoreDistanceAt, kindAt, roadPlaceAt, pointBeside, surfaceHeightAt,
   }
 }

@@ -233,14 +233,6 @@ def junction_roads():
     return [{'width': 7.6, 'isPaved': True, 'isMarked': True, 'points': rounded(straight)}, *paths]
 
 
-def closure_beyond_junction(straight):
-    i = next(i for i, p in enumerate(straight) if p[1] < JUNCTION[1] and math.dist(p, JUNCTION) > 52)
-    (ax, ay), (bx, by) = straight[i - 1], straight[i + 1]
-    length = math.dist((ax, ay), (bx, by))
-    side = (-(by - ay) / length * 5, (bx - ax) / length * 5)
-    return [[straight[i][0] + side[0], straight[i][1] + side[1]], [straight[i][0] - side[0], straight[i][1] - side[1]]]
-
-
 def side_roads(at_junction):
     found = list(at_junction)
     junction_lines = Segments([lane['points'] for lane in at_junction])
@@ -324,7 +316,7 @@ if __name__ == '__main__':
     finish = min(range(len(road)), key=lambda i: math.dist(road[i], BRIDGE)) * 5
     path_end = min(range(len(road)), key=lambda i: math.dist(road[i], traced.to_metres(58, 233))) * 5
     json.dump({
-        'finish': finish, 'pathEnd': path_end, 'railway': RAILWAY, 'junction': {**traced.PLAN, 'level': round(junction_level, 3)}, 'closure': closure_beyond_junction(at_junction[0]['points']),
+        'finish': finish, 'pathEnd': path_end, 'railway': RAILWAY, 'junction': {**traced.PLAN, 'level': round(junction_level, 3)}, 'closure': traced.CLOSURE, 'wallBehindClosure': traced.WALL_BEHIND_CLOSURE,
         'grid': {'west': round(west, 3), 'south': round(south, 3), 'cell': CELL, 'tileCells': TILE_CELLS, 'tiles': tiles, 'far': {'cell': FAR_CELL, 'columns': far_columns, 'rows': far_rows}},
         'road': [[round(p[0], 2), round(p[1], 2), h] for p, h in zip(road, road_height)],
         'trees': [v for t in trees for v in t], 'buildings': [corners for _, corners in buildings], 'sideRoads': lanes,

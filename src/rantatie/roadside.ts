@@ -241,6 +241,7 @@ export function createObstacles(land: Land) {
   railStretches(land).forEach(({ from, to, side }) => fence(() => railOffsets[side], from, to))
   embankmentWalls(land).forEach((wall) => add({ wall, thickness: 0.2 }))
   add({ wall: land.closure, thickness: 0.1 })
+  land.wallBehindClosure.slice(1).forEach((to, i) => add({ wall: [land.wallBehindClosure[i], to], thickness: 0.1 }))
   junctionPosts(land.junction).forEach((at) => add({ wall: [at, at], thickness: 0.06 }))
   for (const along of [2, land.length - 2]) add({ wall: [land.pointBeside(along, -60), land.pointBeside(along, 60)], thickness: 0.1 })
   lampSpots(land).forEach(({ foot }) => add({ wall: [foot, foot], thickness: 0.14 }))

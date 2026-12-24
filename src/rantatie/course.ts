@@ -14,9 +14,13 @@ const metresFrom = (from: number, to: number, spacing: number) => Array.from({ l
 
 const headingBetween = (from: MapPoint, to: MapPoint) => Math.atan2(to[1] - from[1], to[0] - from[0])
 const middleOfTurn = 5
+const betweenBridgeRails = { mouth: -17, justPastFinish: 2 }
 
-function turningCheckpoint({ junction: { lane } }: Land): Checkpoint {
-  return { at: lane[middleOfTurn], heading: headingBetween(lane[middleOfTurn - 1], lane[middleOfTurn + 1]) }
+function turningCheckpoint({ junction: { lane }, finish, pointBeside }: Land): Checkpoint {
+  return {
+    at: lane[middleOfTurn], heading: headingBetween(lane[middleOfTurn - 1], lane[middleOfTurn + 1]),
+    alsoAt: pointBeside(finish + betweenBridgeRails.mouth, 0),
+  }
 }
 
 function placeCheckpoints(land: Land): Checkpoint[] {
@@ -26,7 +30,8 @@ function placeCheckpoints(land: Land): Checkpoint[] {
     const [at, ahead] = [land.pointBeside(along, -1), land.pointBeside(along + 4, -1)]
     return { at, heading: headingBetween(at, ahead) }
   })
-  return [...alongTheRoad.slice(0, -1), turningCheckpoint(land), ...alongTheRoad.slice(-1)]
+  const finishLine = { ...alongTheRoad[count - 1], alsoAt: land.pointBeside(land.finish + betweenBridgeRails.justPastFinish, 0) }
+  return [...alongTheRoad.slice(0, -1), turningCheckpoint(land), finishLine]
 }
 
 function createRacingLine(land: Land) {

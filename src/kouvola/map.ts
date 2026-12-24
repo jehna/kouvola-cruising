@@ -115,7 +115,7 @@ export const terraceColumns: Wall[] = Array.from({ length: 8 }, (_, i) => {
 export const startLine: Wall = [[-107, 0.6], [-108.4, -13.8]]
 
 export const checkpointRadius = 1.5
-export type Checkpoint = { at: MapPoint; heading: number }
+export type Checkpoint = { at: MapPoint; heading: number; alsoAt?: MapPoint }
 
 const checkpointPlaces: MapPoint[] = [
   [-62, -4.8], [-27, -1.1], [-3.8, -22], [9, -53.2], [32.2, -36], [17, -12.6], [-40, -16.1], [-95, -21.8], [-133.2, -19], [-107.7, -9.9],

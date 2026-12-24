@@ -21,8 +21,9 @@ export const onStartingGrid: Race = { phase: 'countdown', remaining: countdownSe
 
 const hitboxScale = 2.5
 
-function clearance(car: Wall, { at }: Checkpoint) {
-  return Math.hypot(...nearestOffset(at, car)) - carHalfWidth - checkpointRadius * hitboxScale
+function clearance(car: Wall, { at, alsoAt = at }: Checkpoint) {
+  const distance = Math.min(...[at, alsoAt].map((place) => Math.hypot(...nearestOffset(place, car))))
+  return distance - carHalfWidth - checkpointRadius * hitboxScale
 }
 
 function reachingMoment({ from, to }: Movement, checkpoint: Checkpoint) {
