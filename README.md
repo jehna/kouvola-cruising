@@ -9,17 +9,22 @@ the whole game runs in the browser with nothing to install.
 
 ## Getting started
 
-Open https://kouvolacruising.jesse.games/, pick a track and press Enter.
+Open https://kouvolacruising.jesse.games/, pick a track and press Enter, or A on
+an Xbox controller.
 
-| Key | Action |
-| --- | --- |
-| WASD or arrows | Drive |
-| Space | Handbrake |
-| R | Restart |
-| T | Back to the road |
-| M | Mute all sound |
-| N | Music on or off |
-| Esc | Menu |
+| Key | Xbox controller | Action |
+| --- | --- | --- |
+| WASD or arrows | Left stick or D-pad to steer, RT to accelerate, LT to brake and reverse | Drive |
+| Space | X or RB | Handbrake |
+| R | View | Restart |
+| T | Y | Back to the road |
+| M | | Mute all sound |
+| N | | Music on or off |
+| Esc | Menu | Menu |
+| Arrows, Tab and Enter | D-pad or left stick, A to choose, B to close the story | Use the menus |
+
+On an iPad, pair the controller over Bluetooth and press any of its buttons to
+wake it up in the browser. Touch the screen once if there is no sound.
 
 ## Developing
 

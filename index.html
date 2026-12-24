@@ -44,6 +44,7 @@
       #hud button.quiet { padding: 6px 0; font: inherit; color: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 3px; background: none; }
       #hud .about :is(a, button):hover, #story p a:hover { color: var(--amber); }
       #hud :is(.about a, button.quiet, #story p a):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+      [data-controller] #hud :is(a, button, input):focus { outline: 3px solid #fff; outline-offset: 3px; }
       #tracks { display: grid; gap: 8px; }
       #tracks a { display: grid; grid-template: "picture title" 1fr "picture place" 1fr / 128px 1fr; column-gap: 18px; color: #fff; text-decoration: none; background: #ffffff12; outline: 2px solid transparent; transition: background 0.15s; }
       #tracks a:hover { background: #ffffff2b; }
@@ -100,7 +101,7 @@
     <div id="hud">
       <section id="mobile-warning" hidden>
         <img src="/share.jpg" width="1200" height="630" alt="Kouvola Cruising: turkoosi pikku-Corolla Kouvolan aseman edessä kesäyönä" />
-        <p>Peli toimii paremmin tietokoneella. Ajaminen vaatii näppäimistön, ja peli voi olla vähän liikaa mobiililaitteelle.</p>
+        <p>Peli toimii paremmin tietokoneella. Ajaminen vaatii näppäimistön tai Xbox-ohjaimen, ja peli voi olla vähän liikaa mobiililaitteelle.</p>
         <p>Voit silti kokeilla omalla vastuulla.</p>
         <button type="button" id="try-anyway">Kokeile silti</button>
         <div class="about">
@@ -122,6 +123,7 @@
         </div>
         <div>
           <small>Enter aloittaa · WASD tai nuolet · Välilyönti on käsijarru · R uusi lähtö · T takaisin tielle · M äänet · N musiikki · Esc valikko</small>
+          <small>Xbox-ohjain: A valitsee · Vasen tatti ohjaa · RT kaasu · LT jarru ja peruutus · X on käsijarru · View uusi lähtö · Y takaisin tielle · Menu valikko</small>
           <small id="credits"></small>
         </div>
       </section>
@@ -143,7 +145,7 @@
         <ul id="laps"></ul>
         <p id="target"></p>
         <button data-start>Uusi yritys</button>
-        <small>Enter aloittaa · Esc valikko</small>
+        <small>Enter tai A aloittaa · Esc tai Menu valikko</small>
       </section>
       <dialog id="story" aria-labelledby="story-title" closedby="any">
         <h2 id="story-title">Oodi Kouvolalle</h2>
@@ -151,7 +153,7 @@
         <p>Mutta istu autoon kesäyönä ja aja ympäri kaunista Kouvolaa ilman määränpäätä. Silloin sen näkee: Kouvola on kaunis kaupunki.</p>
         <p>Tämä peli on tehty, jotta sinäkin voit kokea Kouvolan sellaisena kuin se tekijän muistoihin on piirtynyt.</p>
         <p>Tuleeko mieleen paikka, joka pitäisi ehdottomasti olla mukana? <a href="https://github.com/jehna/kouvola-cruising/issues/new" target="_blank" rel="noopener">Avaa GitHubiin issue</a> tai <a href="https://x.com/luotojesse" target="_blank" rel="noopener">laita viestiä X:ssä @luotojesse</a>.</p>
-        <form method="dialog"><button>Takaisin</button></form>
+        <form method="dialog"><button autofocus>Takaisin</button></form>
       </dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>

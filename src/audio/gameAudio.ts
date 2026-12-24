@@ -23,9 +23,9 @@ export function createGameAudio(checkpointsPerLap: number, settings: SoundSettin
   }
   const wake = () => {
     if (!context) startUp()
-    void context?.resume()
+    context?.resume().catch((error: unknown) => console.warn('Äänet odottavat kosketusta', error))
   }
-  for (const gesture of ['pointerdown', 'keydown']) window.addEventListener(gesture, wake)
+  for (const gesture of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(gesture, wake)
 
   const hear = ({ car, engine, race, impact, listenerDistance, puddleDepth, trainRumble }: HeardMoment) => {
     const cue = previousRace && cueBetween(previousRace, race, checkpointsPerLap)
@@ -38,5 +38,5 @@ export function createGameAudio(checkpointsPerLap: number, settings: SoundSettin
     if (engine.pops > 0) soundscape.pop()
     if (impact > 0) soundscape.impact(impact)
   }
-  return { hear }
+  return { hear, wake }
 }

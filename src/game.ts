@@ -9,7 +9,8 @@ import type { Corolla } from './car/corolla'
 import { createDrivetrain } from './car/drivetrain'
 import { carSpine, drive, impactBetween, type CarState, type Controls, type Surroundings } from './car/driving'
 import { createTracksideCamera } from './car/trackside'
-import { createKeyboard } from './controls'
+import { createPlayer } from './controls'
+import type { GameController } from './gameController'
 import type { MapPoint } from './kouvola/map'
 import { blowWind } from './kouvola/wind'
 import type { createCarParticles } from './particles/carParticles'
@@ -36,7 +37,7 @@ export type World = {
   resizeMirror: (width: number, height: number) => void
 }
 
-export function playCourse(renderer: WebGLRenderer, course: Course, world: World, soundSettings: SoundSettings) {
+export function playCourse(renderer: WebGLRenderer, course: Course, world: World, soundSettings: SoundSettings, controller: GameController) {
   const pipeline = createRenderPipeline(renderer, course.atmosphere)
   const chase = createChaseCamera(course.viewDistance)
   const filmFromTrackside = createTracksideCamera(chase.camera, course.tripods)
@@ -45,13 +46,14 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
   const hud = createHud(course)
 
   const audio = createGameAudio(checkpoints.length, soundSettings)
+  controller.onPress(audio.wake)
   const runEngine = createDrivetrain()
 
   const waitingAtTheLine: Controls = { throttle: 0, steer: 0, handbrake: true }
   let race: Race = inMenu
   let car = parkedOn(route, course.showcaseFrom)
   let autopilot = createAutopilot(route)
-  let raceDriver: () => Controls = () => keyboard.read()
+  let raceDriver: () => Controls = () => player.read()
   let strongestImpact = 0
   let personalBest = loadPersonalBest(course)
   hud.showTarget(personalBest)
@@ -68,7 +70,7 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
     chase.snap()
   }
 
-  const keyboard = createKeyboard((code) => {
+  const player = createPlayer(controller, (code) => {
     const isOffTrack = race.phase === 'menu' || race.phase === 'finished'
     if (code === 'Enter' && isOffTrack) goTo(onStartingGrid)
     if (code === 'KeyR' && race.phase !== 'menu') goTo(onStartingGrid)
@@ -138,7 +140,7 @@ export function playCourse(renderer: WebGLRenderer, course: Course, world: World
     const { position } = world.playerCar.model
     poseCar(car, controls, elapsed)
     const isOnTheLine = race.phase === 'countdown'
-    const engine = runEngine(car, Math.max(0, isOnTheLine ? keyboard.read().throttle : controls.throttle), isOnTheLine, elapsed)
+    const engine = runEngine(car, Math.max(0, isOnTheLine ? player.read().throttle : controls.throttle), isOnTheLine, elapsed)
     world.carParticles.emitFrom(car, controls, engine, position.y, elapsed)
     world.skidMarks.mark(car, controls, now / 1000)
     const isFollowing = race.phase === 'countdown' || race.phase === 'racing'

@@ -1,4 +1,5 @@
 import type { Controls } from './car/driving'
+import type { Button, GameController } from './gameController'
 import { isReadingStory } from './menu/story'
 
 const drivingKeys = {
@@ -10,7 +11,7 @@ const isOperatingMenu = ({ target, code }: KeyboardEvent) => target instanceof H
 
 type Command = keyof typeof drivingKeys
 
-export function createKeyboard(onKey: (code: string) => void) {
+function createKeyboard(onKey: (code: string) => void) {
   const held = new Set<string>()
   const allDrivingKeys: readonly string[] = Object.values(drivingKeys).flat()
   window.addEventListener('keydown', (event) => {
@@ -26,5 +27,22 @@ export function createKeyboard(onKey: (code: string) => void) {
   const axis = (positive: Command, negative: Command) => Number(isHeld(positive)) - Number(isHeld(negative))
   return {
     read: (): Controls => ({ throttle: axis('forward', 'backward'), steer: axis('left', 'right'), handbrake: isHeld('handbrake') }),
+  }
+}
+
+const keysOfButtons: Partial<Record<Button, string>> = { view: 'KeyR', y: 'KeyT', menu: 'Escape' }
+const withinReach = (value: number) => Math.min(1, Math.max(-1, value))
+
+export function createPlayer(controller: GameController, onKey: (code: string) => void) {
+  const keyboard = createKeyboard(onKey)
+  controller.onPress((button) => {
+    const key = keysOfButtons[button]
+    if (key && !isReadingStory()) onKey(key)
+  })
+  return {
+    read: (): Controls => {
+      const [keys, pad] = [keyboard.read(), controller.read()]
+      return { throttle: withinReach(keys.throttle + pad.throttle), steer: withinReach(keys.steer + pad.steer), handbrake: keys.handbrake || pad.handbrake }
+    },
   }
 }
